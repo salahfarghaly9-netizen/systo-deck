@@ -160,11 +160,12 @@ body{
 .li.warn .s{color:var(--lime)}
 
 /* week grid */
-.week{display:grid; grid-template-columns:repeat(7,1fr); gap:clamp(3px,.45vw,7px); height:100%}
-.day{display:flex; flex-direction:column; gap:clamp(2px,.35vh,4px); min-width:0}
+.week{display:grid; grid-template-columns:repeat(7,1fr); gap:clamp(3px,.45vw,7px); height:100%; min-height:0}
+.day{display:flex; flex-direction:column; gap:clamp(2px,.35vh,4px); min-width:0; min-height:0}
 .day .h{font-family:var(--mono); font-size:clamp(7px,.66vw,10.5px); letter-spacing:.1em;
   color:var(--dim); text-transform:uppercase; text-align:center}
 .sh{
+  flex:1; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:.35em; min-height:0;
   border-radius:5px; padding:clamp(3px,.5vh,6px) 5px; font-family:var(--mono);
   font-size:clamp(7px,.66vw,10.5px); letter-spacing:.06em; text-transform:uppercase;
   border:1px solid rgba(53,230,166,.22); color:#bff3dd; background:rgba(53,230,166,.10);
@@ -174,6 +175,8 @@ body{
 .sh.pm{border-color:rgba(201,242,76,.32); background:rgba(201,242,76,.10); color:#eaf7bd}
 .sh.nt{border-color:rgba(143,168,162,.35); background:rgba(143,168,162,.12); color:#cfe0db}
 .sh.gap{border-style:dashed; border-color:rgba(255,120,120,.45); background:rgba(255,120,120,.07); color:#ffb3b3}
+.sh::after{font-size:.72em; letter-spacing:.16em; opacity:.5; font-weight:600}
+.sh.am::after{content:"AM"} .sh.pm::after{content:"PM"} .sh.nt::after{content:"NIGHT"} .sh.gap::after{content:"COVER"}
 
 /* bars + ring */
 .bars{display:flex; align-items:flex-end; gap:clamp(3px,.5vw,8px); height:100%}
@@ -893,7 +896,7 @@ body{
     <div class="card in" style="--i:4">
       <div class="k">the calendar · one day, one limit</div>
       <div style="display:grid;grid-template-columns:repeat(7,1fr);gap:3px;margin-top:8px">
-        <div class="sh  in" style="--i:6">1</div><div class="sh  in" style="--i:7">2</div><div class="sh  in" style="--i:8">3</div><div class="sh  in" style="--i:9">4</div><div class="sh  in" style="--i:10">5</div><div class="sh ok in" style="--i:11">6</div><div class="sh ok in" style="--i:12">7</div><div class="sh  in" style="--i:13">8</div><div class="sh  in" style="--i:14">9</div><div class="sh  in" style="--i:15">10</div><div class="sh  in" style="--i:16">11</div><div class="sh  in" style="--i:17">12</div><div class="sh ok in" style="--i:18">13</div><div class="sh  in" style="--i:19">14</div><div class="sh  in" style="--i:20">15</div><div class="sh  in" style="--i:21">16</div><div class="sh  in" style="--i:22">17</div><div class="sh  in" style="--i:23">18</div><div class="sh  in" style="--i:24">19</div><div class="sh ok in" style="--i:25">20</div><div class="sh ok in" style="--i:26">21</div><div class="sh  in" style="--i:27">22</div><div class="sh  in" style="--i:28">23</div><div class="sh  in" style="--i:29">24</div><div class="sh  in" style="--i:30">25</div><div class="sh  in" style="--i:31">26</div><div class="sh ok in" style="--i:32">27</div><div class="sh  in" style="--i:33">28</div>
+        <div class="sh  in" style="--i:6">1</div><div class="sh  in" style="--i:7">2</div><div class="sh  in" style="--i:8">3</div><div class="sh  in" style="--i:9">4</div><div class="sh  in" style="--i:10">5</div><div class="sh ok in" style="--i:11">6</div><div class="sh ok in" style="--i:12">7</div><div class="sh  in" style="--i:13">8</div><div class="sh  in" style="--i:14">9</div><div class="sh  in" style="--i:15">10</div><div class="sh  in" style="--i:16">11</div><div class="sh  in" style="--i:17">12</div><div class="sh ok in" style="--i:18">13</div><div class="sh  in" style="--i:19">14</div><div class="sh  in" style="--i:20">15</div><div class="sh  in" style="--i:21">16</div><div class="sh  in" style="--i:22">17</div><div class="sh  in" style="--i:23">18</div><div class="sh  in" style="--i:24">19</div><div class="sh ok in" style="--i:25">20</div><div class="sh ok in" style="--i:26">21</div>
       </div>
       <div class="n" style="font-size:clamp(6.5px,.72vw,10.5px);color:var(--mut);margin-top:8px">A request holds its day for 48 hours. A daily limit stops the whole team taking the same day.</div>
     </div>
