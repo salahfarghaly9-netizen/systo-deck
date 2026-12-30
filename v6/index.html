@@ -1,0 +1,1388 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%2304090a'/%3E%3Cpath d='M7 16h5l3-6 3 12 3-6h4' stroke='%2335e6a6' stroke-width='2.4' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+<title>Systo — the week updates itself</title>
+<style>/* ==========================================================================
+   Systo — the screens deck (v5)
+   The product screen is the subject. The room is a dark surround. The hook
+   line stays pinned at the top for the whole piece.
+   ========================================================================== */
+
+:root{
+  --bg:#04090a; --deep:#050d0f; --panel:#08171a; --panel2:#0b2124; --panel3:#0e2a2c;
+  --line:rgba(53,230,166,.16); --line2:rgba(53,230,166,.30);
+  --mint:#35e6a6; --lime:#c9f24c; --ink:#eaf4f0; --mut:#8fa8a2; --dim:#5f7a75;
+  --sans:"Inter",-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+  --mono:ui-monospace,"JetBrains Mono","SF Mono",Menlo,Consolas,monospace;
+  --serif:Georgia,"Times New Roman",serif;
+  --ease:cubic-bezier(.2,.85,.25,1);
+}
+
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%}
+body{
+  background:var(--bg); color:var(--ink); font-family:var(--sans);
+  overflow:hidden; -webkit-font-smoothing:antialiased;
+}
+
+/* --- the room: a very dark surround with a soft teal wash ---------------- */
+.room{
+  position:fixed; inset:0; pointer-events:none;
+  background:
+    radial-gradient(120% 90% at 50% -10%, rgba(53,230,166,.10), transparent 60%),
+    radial-gradient(80% 60% at 50% 120%, rgba(53,230,166,.06), transparent 60%),
+    var(--bg);
+}
+
+/* --- the hook, pinned for the whole piece -------------------------------- */
+.hook{
+  position:fixed; z-index:40; top:clamp(10px,1.8vh,22px); left:0; right:0;
+  text-align:center; pointer-events:none;
+  font-size:clamp(13px,1.55vw,24px); font-weight:600; letter-spacing:-.01em;
+  color:#fff; text-shadow:0 2px 18px rgba(0,0,0,.85), 0 1px 3px rgba(0,0,0,.9);
+}
+.hook b{font-weight:700}
+.hook .sub{
+  display:block; margin-top:.35em; font-size:clamp(9px,1vw,13px); font-weight:500;
+  letter-spacing:.16em; text-transform:uppercase; color:rgba(234,244,240,.55);
+}
+
+/* --- the deck ------------------------------------------------------------ */
+.deck{position:fixed; inset:0}
+.st{
+  position:absolute; inset:0; display:grid;
+  grid-template-rows:minmax(0,1fr) auto; gap:clamp(6px,1.1vh,14px);
+  padding:clamp(48px,7.6vh,88px) clamp(10px,2.1vw,34px) clamp(8px,1.6vh,20px);
+  opacity:0; visibility:hidden; transform:translateY(10px);
+  transition:opacity .24s var(--ease), transform .24s var(--ease), visibility .24s;
+}
+.st.on{opacity:1; visibility:visible; transform:none}
+.st.leaving{opacity:0; transform:translateY(-8px)}
+
+/* --- the screen ---------------------------------------------------------- */
+.screen{
+  min-height:0; position:relative; border-radius:clamp(8px,1vw,16px); overflow:hidden;
+  background:linear-gradient(180deg,#071417,#040e10 60%);
+  border:1px solid rgba(53,230,166,.14);
+  box-shadow:0 40px 120px -40px rgba(0,0,0,.9), 0 0 0 1px rgba(0,0,0,.5) inset,
+             0 0 90px -30px rgba(53,230,166,.25);
+  display:grid; grid-template-rows:1fr;
+  margin-bottom:0;
+}
+.screen::before{ /* the app viewport fades at its edge, the way a real one does */
+  content:""; position:absolute; left:0; right:0; bottom:0; height:11%; z-index:2; pointer-events:none;
+  background:linear-gradient(180deg, rgba(4,9,14,0), rgba(4,9,14,.92));
+}
+.screen::after{ /* glass sheen */
+  content:""; position:absolute; inset:0; pointer-events:none;
+  background:linear-gradient(115deg, rgba(255,255,255,.045) 0%, transparent 32%);
+}
+
+/* --- app chrome ---------------------------------------------------------- */
+.app{
+  display:grid; grid-template-columns:clamp(58px,13vw,196px) 1fr;
+  height:100%; min-height:0;
+}
+.rail{
+  border-right:1px solid var(--line); padding:clamp(8px,1.4vh,18px) clamp(6px,.9vw,14px);
+  display:flex; flex-direction:column; gap:clamp(3px,.8vh,9px);
+  background:linear-gradient(180deg,rgba(53,230,166,.045),transparent 40%);
+  min-width:0;
+}
+.brand{
+  display:flex; align-items:center; gap:8px; margin-bottom:clamp(6px,1.6vh,16px);
+  font-family:var(--mono); font-size:clamp(8px,.85vw,12px); letter-spacing:.22em;
+  text-transform:uppercase; color:var(--mint); white-space:nowrap; overflow:hidden;
+}
+.brand i{width:7px;height:7px;border-radius:2px;background:var(--mint);display:block;flex:none}
+.nav{
+  display:flex; align-items:center; gap:8px; padding:clamp(4px,.9vh,8px) 8px;
+  border-radius:7px; font-size:clamp(10px,1.02vw,15px); color:var(--dim);
+  white-space:nowrap; overflow:hidden; text-overflow:ellipsis;
+}
+.nav.sel{color:var(--ink); background:rgba(53,230,166,.10); box-shadow:inset 0 0 0 1px var(--line)}
+.nav.sel::before{content:"";width:4px;height:4px;border-radius:50%;background:var(--mint);flex:none}
+.nav:not(.sel)::before{content:"";width:4px;height:4px;border-radius:50%;background:rgba(143,168,162,.35);flex:none}
+.rail .spacer{flex:1}
+.rail .who{display:flex;align-items:center;gap:8px;font-size:clamp(8px,.85vw,11px);color:var(--dim);overflow:hidden}
+.rail .who b{width:20px;height:20px;border-radius:50%;background:rgba(53,230,166,.18);
+  display:grid;place-items:center;font-size:9px;color:var(--mint);flex:none}
+
+.main{display:flex; flex-direction:column; min-width:0; min-height:0}
+.top{
+  display:flex; align-items:center; gap:clamp(6px,1.2vw,16px);
+  padding:clamp(7px,1.3vh,15px) clamp(10px,1.6vw,22px);
+  border-bottom:1px solid var(--line);
+}
+.top h1{font-size:clamp(12px,1.25vw,19px); font-weight:600; letter-spacing:-.01em; white-space:nowrap}
+.top .wk{
+  font-family:var(--mono); font-size:clamp(9px,.86vw,13px); letter-spacing:.12em;
+  text-transform:uppercase; color:var(--mut); white-space:nowrap;
+}
+.top .grow{flex:1}
+.pill{
+  font-family:var(--mono); font-size:clamp(8px,.76vw,11.5px); letter-spacing:.12em;
+  text-transform:uppercase; padding:5px 10px; border-radius:999px;
+  border:1px solid var(--line2); color:var(--mint); white-space:nowrap;
+}
+.pill.warn{border-color:rgba(201,242,76,.4); color:var(--lime)}
+.body{flex:1; min-height:0; padding:clamp(8px,1.8vh,20px) clamp(10px,1.6vw,22px); overflow:hidden;
+  display:flex; flex-direction:column; gap:clamp(6px,.9vh,10px)}
+
+/* --- generic blocks ------------------------------------------------------ */
+.row2{display:grid; grid-template-columns:1fr 1fr; gap:clamp(6px,1vw,14px); min-height:0}
+.row3{display:grid; grid-template-columns:repeat(3,1fr); gap:clamp(6px,1vw,14px); min-height:0}
+.row4{display:grid; grid-template-columns:repeat(4,1fr); gap:clamp(5px,.8vw,12px)}
+
+.card{
+  border:1px solid var(--line); border-radius:clamp(6px,.7vw,11px);
+  background:linear-gradient(180deg,rgba(53,230,166,.05),rgba(53,230,166,.015));
+  padding:clamp(6px,1vw,13px); min-width:0;
+}
+.card .k{font-family:var(--mono); font-size:clamp(7.5px,.68vw,10.5px); letter-spacing:.14em;
+  text-transform:uppercase; color:var(--dim); white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
+.card .v{font-size:clamp(18px,2.9vw,46px); font-weight:650; letter-spacing:-.03em; line-height:1.05; margin-top:.25em}
+.card .v.mono{font-family:var(--mono); font-weight:500; letter-spacing:-.01em}
+.card .n{font-size:clamp(8px,.8vw,12.5px); color:var(--mut); margin-top:.4em}
+.mint{color:var(--mint)} .lime{color:var(--lime)} .dim{color:var(--dim)}
+
+.list{display:flex; flex-direction:column; gap:clamp(4px,.75vh,8px)}
+.li{
+  display:flex; align-items:center; gap:clamp(6px,.9vw,12px);
+  padding:clamp(5px,.95vh,10px) clamp(7px,1vw,12px);
+  border:1px solid var(--line); border-radius:8px; background:rgba(8,23,26,.6);
+  font-size:clamp(9.5px,1.02vw,16px); color:var(--ink); min-width:0;
+}
+.li .t{flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap}
+.li .s{font-family:var(--mono); font-size:clamp(7.5px,.72vw,11px); letter-spacing:.1em;
+  text-transform:uppercase; color:var(--dim); white-space:nowrap}
+.li.ok{border-color:rgba(53,230,166,.45); background:rgba(53,230,166,.10)}
+.li.ok .s{color:var(--mint)}
+.li.warn{border-color:rgba(201,242,76,.35)}
+.li.warn .s{color:var(--lime)}
+
+/* week grid */
+.week{display:grid; grid-template-columns:repeat(7,1fr); gap:clamp(3px,.45vw,7px); height:100%; min-height:0}
+.day{display:flex; flex-direction:column; gap:clamp(2px,.35vh,4px); min-width:0; min-height:0}
+.day .h{font-family:var(--mono); font-size:clamp(7px,.66vw,10.5px); letter-spacing:.1em;
+  color:var(--dim); text-transform:uppercase; text-align:center}
+.sh{
+  flex:1; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:.35em; min-height:0;
+  border-radius:5px; padding:clamp(3px,.5vh,6px) 5px; font-family:var(--mono);
+  font-size:clamp(7px,.66vw,10.5px); letter-spacing:.06em; text-transform:uppercase;
+  border:1px solid rgba(53,230,166,.22); color:#bff3dd; background:rgba(53,230,166,.10);
+  white-space:nowrap; overflow:hidden; text-overflow:ellipsis;
+}
+.sh.am{border-color:rgba(53,230,166,.5); background:rgba(53,230,166,.16); color:#d6fff0}
+.sh.pm{border-color:rgba(201,242,76,.32); background:rgba(201,242,76,.10); color:#eaf7bd}
+.sh.nt{border-color:rgba(143,168,162,.35); background:rgba(143,168,162,.12); color:#cfe0db}
+.sh.gap{border-style:dashed; border-color:rgba(255,120,120,.45); background:rgba(255,120,120,.07); color:#ffb3b3}
+.sh::after{font-size:.72em; letter-spacing:.16em; opacity:.5; font-weight:600}
+.sh.am::after{content:"AM"} .sh.pm::after{content:"PM"} .sh.nt::after{content:"NIGHT"} .sh.gap::after{content:"COVER"}
+
+/* bars + ring */
+.bars{display:flex; align-items:flex-end; gap:clamp(3px,.5vw,8px); height:100%}
+.bars .b{flex:1; border-radius:3px 3px 0 0; background:linear-gradient(180deg,var(--mint),rgba(53,230,166,.25));
+  transform-origin:bottom; transform:scaleY(0)}
+.bars .b.q{background:linear-gradient(180deg,rgba(143,168,162,.7),rgba(143,168,162,.2))}
+.bars .b.r{background:linear-gradient(180deg,var(--lime),rgba(201,242,76,.25))}
+.ringwrap{display:grid; place-items:center; position:relative; height:100%}
+.ringwrap svg{width:min(100%,220px); height:auto; overflow:visible}
+.ringwrap .mid{position:absolute; text-align:center}
+.ringwrap .mid b{font-size:clamp(14px,2.2vw,32px); font-weight:650; letter-spacing:-.03em}
+.ringwrap .mid span{display:block; font-family:var(--mono); font-size:clamp(6px,.6vw,9px);
+  letter-spacing:.14em; text-transform:uppercase; color:var(--dim); margin-top:.4em}
+
+/* swap pair */
+.pair{display:grid; grid-template-columns:1fr auto 1fr; align-items:stretch; gap:clamp(6px,1.4vw,22px); height:100%}
+.slot{
+  display:flex; flex-direction:column; justify-content:center;
+  border:1px solid var(--line2); border-radius:10px; padding:clamp(8px,1.6vh,18px);
+  text-align:center; background:rgba(53,230,166,.05);
+}
+.slot .who{font-family:var(--mono); font-size:clamp(6.5px,.68vw,10px); letter-spacing:.14em;
+  text-transform:uppercase; color:var(--dim)}
+.slot .t{font-family:var(--serif); font-style:italic; font-size:clamp(18px,3.4vw,54px);
+  line-height:1; margin:.2em 0 .1em; color:var(--ink)}
+.slot .d{font-size:clamp(7px,.72vw,11px); color:var(--mut)}
+.arrow{font-family:var(--mono); color:var(--mint); font-size:clamp(12px,1.6vw,22px)}
+
+/* chat */
+.chat{display:flex; flex-direction:column; gap:clamp(4px,.8vh,9px); max-width:min(78%,560px)}
+.msg{
+  border-radius:12px 12px 12px 4px; padding:clamp(5px,.9vh,9px) clamp(8px,1vw,12px);
+  background:rgba(53,230,166,.12); border:1px solid rgba(53,230,166,.22);
+  font-size:clamp(9.5px,1.02vw,15px); color:#dff7ee; max-width:88%;
+}
+.msg.me{align-self:flex-end; border-radius:12px 12px 4px 12px;
+  background:rgba(201,242,76,.12); border-color:rgba(201,242,76,.26); color:#f0f8d8}
+.msg .t{display:block; font-family:var(--mono); font-size:clamp(5.5px,.55vw,8px);
+  letter-spacing:.1em; color:var(--dim); margin-top:.35em}
+
+/* timeline */
+.tl{position:relative; height:100%; display:grid; grid-template-columns:repeat(3,1fr); gap:clamp(4px,.6vw,10px)}
+.band{border:1px solid var(--line); border-radius:8px; padding:clamp(5px,.9vh,10px);
+  display:flex; flex-direction:column; gap:4px; background:rgba(8,23,26,.55); min-width:0}
+.band .bh{font-family:var(--mono); font-size:clamp(6px,.62vw,9px); letter-spacing:.12em;
+  text-transform:uppercase; color:var(--mint)}
+.band .bl{font-size:clamp(8.5px,.9vw,14px); color:var(--ink); white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
+.band .bn{font-size:clamp(7.5px,.78vw,12px); color:var(--dim); line-height:1.35}
+
+/* checklist */
+.check{display:flex; flex-direction:column; gap:clamp(5px,.9vh,10px)}
+.check .c{display:flex; align-items:center; gap:clamp(6px,.9vw,12px); font-size:clamp(9.5px,1.02vw,15px); color:var(--ink)}
+.check .bx{width:clamp(12px,1.2vw,18px); height:clamp(12px,1.2vw,18px); border-radius:4px;
+  border:1px solid var(--line2); display:grid; place-items:center; flex:none; color:var(--mint); font-size:.7em}
+.check .c.done .bx{background:rgba(53,230,166,.18)}
+.check .c .cst{margin-left:auto; font-family:var(--mono); font-size:clamp(6px,.62vw,9px);
+  letter-spacing:.1em; text-transform:uppercase; color:var(--dim)}
+
+/* --- caption rail: the words, kept small, over a scrim ------------------- */
+.cap{
+  position:relative; z-index:20; padding:clamp(8px,1.1vw,14px) 2px 0;
+  border-top:1px solid rgba(53,230,166,.16);
+  display:grid; grid-template-columns:auto 1fr; column-gap:clamp(10px,1.8vw,32px);
+  align-items:baseline;
+}
+.cap .lbl{
+  display:block; grid-column:1; font-family:var(--mono); font-size:clamp(6.5px,.66vw,9.5px);
+  letter-spacing:.16em; text-transform:uppercase; color:var(--mint); line-height:1.5;
+}
+.cap h2{
+  grid-column:1; font-size:clamp(15px,2vw,30px); line-height:1.08; letter-spacing:-.02em;
+  font-weight:660; margin:.28em 0 0; color:var(--ink); max-width:26ch;
+}
+.cap p{grid-column:2; grid-row:1 / span 2; align-self:end; font-size:clamp(7.5px,.86vw,13px);
+  line-height:1.5; color:#a9bdb7; max-width:86ch; padding-right:0}
+
+/* --- entry: the type lands with weight, then the screen acts ------------ */
+.st .in{opacity:0; transform:translateY(8px)}
+.st.clicked .in{animation:in .28s var(--ease) both; animation-delay:calc(var(--i,0) * 40ms)}
+@keyframes in{to{opacity:1; transform:none}}
+
+/* the words arrive first, and they arrive with weight, not with a fade */
+.st .cap .lbl{opacity:0}
+.st.on .cap .lbl{animation:in .24s var(--ease) both .04s}
+.st .cap h2{opacity:0; clip-path:inset(0 100% 0 0); transform:translateY(6px)}
+.st.on .cap h2{animation:typein .42s cubic-bezier(.16,1,.3,1) both .06s}
+@keyframes typein{to{opacity:1; clip-path:inset(0 0 0 0); transform:none}}
+.st .cap p{opacity:0}
+.st.on .cap p{animation:in .3s var(--ease) both .14s}
+
+/* growth primitives: they fire on the tap, not on the arrival */
+.st.clicked .b{animation:grow .42s var(--ease) both; animation-delay:calc(.05s + var(--i,0) * 35ms)}
+@keyframes grow{from{transform:scaleY(0)} to{transform:scaleY(1)}}
+
+.st.clicked .sweep{animation:sweep .62s var(--ease) both .04s}
+@keyframes sweep{from{transform:scaleX(0)} to{transform:scaleX(1)}}
+
+.st.clicked .dash{animation:dash .8s var(--ease) both .06s}
+@keyframes dash{from{stroke-dashoffset:var(--from)} to{stroke-dashoffset:var(--to)}}
+
+.st.clicked .pop{animation:pop .3s var(--ease) both; animation-delay:calc(.06s + var(--i,0) * 55ms)}
+@keyframes pop{0%{opacity:0;transform:scale(.92)} 60%{opacity:1;transform:scale(1.02)} 100%{opacity:1;transform:scale(1)}}
+
+.st.clicked .slideL{animation:slideL .34s var(--ease) both .04s}
+@keyframes slideL{from{transform:translateX(-18px);opacity:.4} to{transform:none;opacity:1}}
+.st.clicked .slideR{animation:slideR .34s var(--ease) both .04s}
+@keyframes slideR{from{transform:translateX(18px);opacity:.4} to{transform:none;opacity:1}}
+
+.st.clicked .flash{animation:flash .8s ease-out both}
+@keyframes flash{0%{background:rgba(53,230,166,.55)} 100%{background:rgba(53,230,166,.16)}}
+
+/* --- footer chrome ------------------------------------------------------- */
+.hud{
+  position:fixed; z-index:40; right:clamp(10px,2.1vw,34px); top:clamp(10px,1.8vh,22px);
+  display:flex; align-items:center; gap:12px; font-family:var(--mono);
+  font-size:clamp(8px,.78vw,11px); letter-spacing:.14em; color:var(--dim);
+}
+.dots{display:flex; gap:5px}
+.dot{width:5px; height:5px; border-radius:50%; background:rgba(143,168,162,.28); transition:background .2s, transform .2s}
+.dot.on{background:var(--mint); transform:scale(1.35)}
+.hint{
+  position:fixed; z-index:40; left:50%; bottom:clamp(10px,2.1vw,34px); transform:translateX(-50%);
+  font-family:var(--mono); font-size:clamp(7px,.68vw,10px); letter-spacing:.16em;
+  text-transform:uppercase; color:rgba(143,168,162,.45); transition:opacity .4s;
+}
+.hint.off{opacity:0}
+
+/* --- small screens: the same deck, restacked ----------------------------- */
+@media (max-width: 760px){
+  .st{padding:74px 8px 26px; gap:6px}
+  .screen{margin-bottom:0; border-radius:10px}
+  .app{grid-template-columns:1fr; grid-template-rows:auto 1fr; zoom:.78}
+  .body{gap:4px}
+  .rail{display:none}
+  .top h1{font-size:11px}
+  .body{padding:8px}
+  .cap{display:block; padding:6px 2px 0}
+  .cap h2{font-size:15px; max-width:none}
+  .cap p{font-size:9px; max-width:none; margin-top:.4em}
+  .cap .lbl{font-size:6.5px}
+  .hud{top:auto; bottom:4px; right:10px}
+  .cap p{padding-right:70px}
+  .hook{font-size:13px}
+  .hook .sub{font-size:8px; letter-spacing:.12em}
+  .hint{display:none}
+  .row4{grid-template-columns:1fr 1fr}
+  .row3{grid-template-columns:1fr 1fr}
+}
+@media (prefers-reduced-motion: reduce){
+  .st, .st .in, .st.on .in, .st.on .b, .st.on .sweep, .st.on .dash, .st.on .pop, .st.on .slideL, .st.on .slideR, .st.on .flash{animation:none !important; transition:none !important}
+  .st .in{opacity:1; transform:none}
+  .bars .b{transform:none}
+}
+
+
+/* ==========================================================================
+   v6 — alive between the beats
+   ========================================================================== */
+
+/* 1. the drift. a slow move that never stops, so the frame is never a plate */
+.drift{
+  position:absolute; inset:-1%; transform-origin:50% 50%;
+  animation:drift 26s cubic-bezier(.45,0,.55,1) infinite alternate;
+}
+@keyframes drift{
+  0%{transform:translate3d(-3px,-2px,0)}
+  100%{transform:translate3d(3px,2px,0)}
+}
+/* a light that travels across the glass, so the screen is never dead still */
+.screen::after{
+  content:""; position:absolute; inset:0; z-index:6; pointer-events:none;
+  background:linear-gradient(104deg, transparent 34%, rgba(53,230,166,.055) 47%, rgba(234,244,240,.03) 52%, transparent 64%);
+  background-size:280% 100%; background-position:120% 0;
+  animation:sheen 17s linear infinite;
+}
+@keyframes sheen{from{background-position:130% 0} to{background-position:-30% 0}}
+.room::after{
+  content:""; position:absolute; inset:0; pointer-events:none;
+  background:radial-gradient(68% 52% at 50% 20%, rgba(53,230,166,.17), transparent 70%);
+  animation:breathe 9s ease-in-out infinite alternate;
+}
+@keyframes breathe{from{opacity:.4} to{opacity:.95}}
+
+/* 2. the cursor. it goes to the thing being described and taps it */
+.cur{
+  position:absolute; left:0; top:0; z-index:35; opacity:0; pointer-events:none;
+  transform:translate3d(var(--sx,50%),var(--sy,80%),0);
+  transition:transform .58s cubic-bezier(.45,0,.2,1), opacity .2s linear;
+}
+.st.on .cur{opacity:1}
+.st.go .cur{transform:translate3d(var(--tx,50%),var(--ty,40%),0)}
+.cur.placed{transition:none}
+.cur b{display:block; margin-left:-5px; margin-top:-3px; filter:drop-shadow(0 3px 7px rgba(0,0,0,.6))}
+.st.clicked .cur b{animation:press .2s ease-out both}
+@keyframes press{0%{transform:scale(1)}45%{transform:scale(.84)}100%{transform:scale(1)}}
+.cur .tap{
+  position:absolute; left:0; top:0; width:22px; height:22px; margin:-11px 0 0 -11px;
+  border-radius:50%; border:1.5px solid var(--mint); opacity:0;
+}
+.st.clicked .cur .tap{animation:tap .52s ease-out both}
+@keyframes tap{0%{opacity:.85; transform:scale(.25)}100%{opacity:0; transform:scale(2.4)}}
+
+/* 3. the price: a ledger where the blank is the point --------------------- */
+.ledger{display:flex; flex-direction:column; gap:clamp(5px,.9vh,10px); min-height:0; height:100%}
+.lr{flex:1}
+.lr{
+  position:relative; display:grid; grid-template-columns:1fr auto; align-items:center;
+  gap:clamp(8px,1.4vw,22px); padding:clamp(6px,1.1vh,12px) clamp(8px,1.1vw,14px);
+  border:1px solid var(--line); border-radius:8px; background:rgba(8,23,26,.6); overflow:hidden;
+}
+.lr.total{grid-template-columns:1fr auto auto; border-color:var(--line2); background:rgba(53,230,166,.07)}
+.lr .bar{
+  position:absolute; left:0; top:0; bottom:0; transform-origin:left center;
+  background:linear-gradient(90deg,rgba(53,230,166,.22),rgba(53,230,166,.02)); z-index:0;
+}
+.st.clicked .lr .bar{animation:barw .5s var(--ease) both; animation-delay:calc(.06s + var(--i,0) * 55ms)}
+@keyframes barw{from{transform:scaleX(0)} to{transform:scaleX(1)}}
+.lr .t{position:relative; z-index:1; font-size:clamp(10px,1.15vw,18px); color:var(--ink)}
+.lr .s{
+  position:relative; z-index:1; font-family:var(--mono); font-size:clamp(7.5px,.74vw,11.5px);
+  letter-spacing:.12em; text-transform:uppercase; color:var(--dim); white-space:nowrap;
+}
+.lr.total .v{position:relative; z-index:1; font-size:clamp(15px,2.1vw,32px)}
+.ledger .n{font-size:clamp(8px,.8vw,12px); color:var(--mut); margin-top:2px}
+
+/* 4. the swap: the two blocks actually cross ----------------------------- */
+.sw{display:flex; flex-direction:column; gap:clamp(6px,1.2vh,14px); min-height:0}
+.track{position:relative; flex:1; min-height:0}
+.blk{
+  position:absolute; top:0; bottom:0; width:calc(50% - clamp(20px,2.6vw,42px));
+  display:flex; flex-direction:column; align-items:center; justify-content:center; gap:.1em;
+  border:1px solid var(--line2); border-radius:10px; background:rgba(53,230,166,.06); text-align:center;
+}
+.blk.a{left:0}
+.blk.b{right:0}
+.blk .d{
+  font-family:var(--mono); font-size:clamp(6.5px,.68vw,10px); letter-spacing:.14em;
+  text-transform:uppercase; color:var(--dim);
+}
+.blk b{
+  font-family:var(--serif); font-style:italic; font-weight:400;
+  font-size:clamp(18px,3.2vw,50px); line-height:1; color:var(--ink);
+}
+.blk .o{position:relative; height:1.6em; font-size:clamp(7px,.74vw,11px); color:var(--mut); width:100%}
+.blk .o .b1,.blk .o .b2{position:absolute; left:0; right:0; top:0}
+.blk .o .b2{opacity:0; color:var(--mint)}
+.st.clicked .blk.a{animation:moveR .58s cubic-bezier(.45,0,.2,1) .06s both}
+.st.clicked .blk.b{animation:moveL .58s cubic-bezier(.45,0,.2,1) .06s both}
+@keyframes moveR{from{left:0} to{left:calc(50% + clamp(20px,2.6vw,42px))}}
+@keyframes moveL{from{right:0} to{right:calc(50% + clamp(20px,2.6vw,42px))}}
+.st.clicked .blk .o .b1{animation:outfade .2s linear both .3s}
+.st.clicked .blk .o .b2{animation:infade .26s var(--ease) both .42s}
+@keyframes outfade{to{opacity:0}}
+@keyframes infade{to{opacity:1}}
+.track .arrow{
+  position:absolute; left:50%; top:50%; transform:translate(-50%,-50%); z-index:2;
+  background:rgba(4,9,10,.92); padding:3px 9px; border-radius:999px;
+  border:1px solid var(--line2); font-size:clamp(11px,1.4vw,19px);
+}
+.st.clicked .track .arrow{animation:arrowpulse .5s ease-out .28s both}
+@keyframes arrowpulse{
+  0%{transform:translate(-50%,-50%) scale(1)}
+  45%{transform:translate(-50%,-50%) scale(1.3); color:#fff}
+  100%{transform:translate(-50%,-50%) scale(1)}
+}
+.swfoot .d{
+  font-family:var(--mono); font-size:clamp(7px,.72vw,11px); letter-spacing:.1em;
+  text-transform:uppercase; color:var(--dim);
+}
+
+@media (prefers-reduced-motion: reduce){
+  .drift, .room::after, .screen::after, .cur, .cur .tap, .cur b,
+  .st.clicked .blk.a, .st.clicked .blk.b, .st.clicked .track .arrow,
+  .st.clicked .lr .bar, .st.clicked .blk .o .b1, .st.clicked .blk .o .b2,
+  .st.clicked .in, .st.clicked .b, .st.clicked .sweep, .st.clicked .dash,
+  .st.clicked .pop, .st.clicked .slideL, .st.clicked .slideR, .st.clicked .flash{animation:none !important}
+  .st .cap h2{clip-path:none !important; opacity:1 !important; transform:none !important}
+  .st .cap .lbl, .st .cap p{opacity:1 !important}
+  .st .in{opacity:1; transform:none}
+  .cur{display:none}
+  .st.clicked .blk .o .b1{opacity:0}
+  .st.clicked .blk .o .b2{opacity:1}
+}
+</style>
+</head>
+<body>
+<div class="room"></div>
+<div class="hook"><b>The week updates itself</b><span class="sub">Systo · assist system · shift swap</span></div>
+<main class="deck">
+
+    <section class="st on" id="s1" aria-label="Station 1">
+      <div class="screen">
+        <div class="drift">
+        <div class="app">
+          <aside class="rail">
+            <div class="brand"><i></i>Systo</div>
+            <div class="nav">Dashboard</div><div class="nav sel">My week</div><div class="nav">Live board</div><div class="nav">Swap</div><div class="nav">Leave</div><div class="nav">Moments</div><div class="nav">Insights</div>
+            <div class="spacer"></div>
+            <div class="who"><b>S</b><span>Salah · manager</span></div>
+          </aside>
+          <div class="main">
+            <div class="top">
+              <h1>Week 51 · the sheet</h1>
+              <div class="wk">Sun 21 – Sat 27 Dec</div>
+              <div class="grow"></div>
+              <div class="pill">one swap, unrecorded</div>
+            </div>
+            <div class="body">
+  <div class="row2" style="height:100%">
+    <div class="card" style="display:flex;flex-direction:column;gap:6px">
+      <div class="k">whatsapp · team thread</div>
+      <div class="chat">
+        <div class="msg in" style="--i:2">I can't do Tuesday night, can you take it?<span class="t">21:14</span></div>
+        <div class="msg me in" style="--i:5">yes, I'll take it<span class="t">21:16</span></div>
+        <div class="msg in" style="--i:8">thank you 🙏<span class="t">21:16</span></div>
+        <div class="msg in" style="--i:11">I'll tell the leader in the morning<span class="t">21:20</span></div>
+        <div class="msg me in" style="--i:14">the sheet still says me on Tuesday<span class="t">07:58</span></div>
+      </div>
+    </div>
+    <div class="card" style="display:flex;flex-direction:column;gap:6px">
+      <div class="k">the week · still shows the old shifts</div>
+      <div class="week"><div class="day"><div class="h">Sun</div><div class="sh am">08–16</div><div class="sh pm">16–00</div><div class="sh nt">00–08</div></div><div class="day"><div class="h">Mon</div><div class="sh am">08–16</div><div class="sh pm">16–00</div><div class="sh nt">00–08</div></div><div class="day"><div class="h">Tue</div><div class="sh am">08–16</div><div class="sh pm">16–00</div><div class="sh gap in" style="--i:14">cover?</div></div><div class="day"><div class="h">Wed</div><div class="sh am">08–16</div><div class="sh pm">16–00</div><div class="sh nt">00–08</div></div><div class="day"><div class="h">Thu</div><div class="sh am">08–16</div><div class="sh pm">16–00</div><div class="sh nt">00–08</div></div><div class="day"><div class="h">Fri</div><div class="sh am">08–16</div><div class="sh pm">16–00</div><div class="sh nt">00–08</div></div><div class="day"><div class="h">Sat</div><div class="sh am">08–16</div><div class="sh pm">16–00</div><div class="sh nt">00–08</div></div></div>
+      <div class="n" style="font-size:clamp(6.5px,.72vw,10.5px);color:var(--mut);margin-top:10px">Monday night was covered in the thread. The sheet still has Tuesday on the old name.</div>
+    </div>
+  </div></div>
+          </div>
+        </div>
+        </div>
+        <div class="cur" aria-hidden="true"><b><svg viewBox="0 0 24 24" width="26" height="26"><path d="M5 3l14 8-6 1.6L10.6 19z" fill="#eaf4f0" stroke="#04090a" stroke-width="1.5" stroke-linejoin="round"/></svg></b><i class="tap"></i></div>
+      </div>
+      <div class="cap">
+        <span class="lbl">The problem</span>
+        <h2>The swap happened. The sheet never heard about it.</h2>
+        <p>A swap is agreed in a WhatsApp thread. Nobody updates the week, so the week is wrong from that moment on.</p>
+      </div>
+    </section>
+
+    <section class="st" id="s2" aria-label="Station 2" data-cur=".lr">
+      <div class="screen">
+        <div class="drift">
+        <div class="app">
+          <aside class="rail">
+            <div class="brand"><i></i>Systo</div>
+            <div class="nav sel">Dashboard</div><div class="nav">My week</div><div class="nav">Live board</div><div class="nav">Swap</div><div class="nav">Leave</div><div class="nav">Moments</div><div class="nav">Insights</div>
+            <div class="spacer"></div>
+            <div class="who"><b>S</b><span>Salah · manager</span></div>
+          </aside>
+          <div class="main">
+            <div class="top">
+              <h1>What it costs</h1>
+              <div class="wk">one uncovered hour</div>
+              <div class="grow"></div>
+              <div class="pill">awaiting figures</div>
+            </div>
+            <div class="body">
+  <div class="ledger" style="height:100%">
+    <div class="lr in" style="--i:0"><i class="bar" style="width:34%"></i><span class="t">the hour nobody planned</span><span class="s">1 hour</span></div>
+    <div class="lr in" style="--i:2"><i class="bar" style="width:58%"></i><span class="t">the queue that takes it</span><span class="s">+ the hour after</span></div>
+    <div class="lr in" style="--i:4"><i class="bar" style="width:82%"></i><span class="t">the leader who fills it</span><span class="s">+ a call at 07:40</span></div>
+    <div class="lr total in" style="--i:6"><i class="bar" style="width:100%"></i><span class="t">what the hour costs, in money</span><span class="v mono dim">—</span><span class="s">not measured</span></div>
+  </div></div>
+          </div>
+        </div>
+        </div>
+        <div class="cur" aria-hidden="true"><b><svg viewBox="0 0 24 24" width="26" height="26"><path d="M5 3l14 8-6 1.6L10.6 19z" fill="#eaf4f0" stroke="#04090a" stroke-width="1.5" stroke-linejoin="round"/></svg></b><i class="tap"></i></div>
+      </div>
+      <div class="cap">
+        <span class="lbl">The price</span>
+        <h2>An uncovered hour is paid for twice.</h2>
+        <p>Someone covers an hour nobody planned for. The queue takes the difference. Neither number is written down anywhere.</p>
+      </div>
+    </section>
+
+    <section class="st" id="s3" aria-label="Station 3">
+      <div class="screen">
+        <div class="drift">
+        <div class="app">
+          <aside class="rail">
+            <div class="brand"><i></i>Systo</div>
+            <div class="nav sel">Dashboard</div><div class="nav">My week</div><div class="nav">Live board</div><div class="nav">Swap</div><div class="nav">Leave</div><div class="nav">Moments</div><div class="nav">Insights</div>
+            <div class="spacer"></div>
+            <div class="who"><b>S</b><span>Salah · manager</span></div>
+          </aside>
+          <div class="main">
+            <div class="top">
+              <h1>Import · week 51</h1>
+              <div class="wk">Sunday to Saturday</div>
+              <div class="grow"></div>
+              <div class="pill">reading the file</div>
+            </div>
+            <div class="body">
+  <div class="card" style="margin-bottom:8px">
+    <div class="k">source</div>
+    <div style="display:flex;align-items:center;gap:10px;margin-top:.4em">
+      <div style="font-size:clamp(8px,.95vw,13px)">Week 51 — shift roster.xlsx</div>
+      <div class="pill">Excel · read</div>
+      <div class="grow" style="flex:1"></div>
+      <div class="s" style="font-family:var(--mono);font-size:clamp(6px,.62vw,9px);letter-spacing:.12em;color:var(--dim)">42 ROWS · 3 BANDS</div>
+    </div>
+    <div style="height:3px;background:rgba(53,230,166,.12);border-radius:2px;margin-top:8px;overflow:hidden">
+      <div class="sweep" style="height:100%;width:100%;transform-origin:left;background:var(--mint)"></div>
+    </div>
+  </div>
+  <div style="flex:1;min-height:0">
+  <div class="week"><div class="day"><div class="h">Sun</div><div class="sh am in" style="--i:6">08–16</div><div class="sh pm in" style="--i:7">16–00</div><div class="sh nt in" style="--i:8">00–08</div></div><div class="day"><div class="h">Mon</div><div class="sh am in" style="--i:9">08–16</div><div class="sh pm in" style="--i:10">16–00</div></div><div class="day"><div class="h">Tue</div><div class="sh am in" style="--i:11">08–16</div><div class="sh nt in" style="--i:12">00–08</div></div><div class="day"><div class="h">Wed</div><div class="sh pm in" style="--i:13">16–00</div><div class="sh nt in" style="--i:14">00–08</div></div><div class="day"><div class="h">Thu</div><div class="sh am in" style="--i:15">08–16</div><div class="sh pm in" style="--i:16">16–00</div></div><div class="day"><div class="h">Fri</div><div class="sh am in" style="--i:17">08–16</div><div class="sh nt in" style="--i:18">00–08</div></div><div class="day"><div class="h">Sat</div><div class="sh pm in" style="--i:19">16–00</div><div class="sh nt in" style="--i:20">00–08</div></div></div>
+  </div></div>
+          </div>
+        </div>
+        </div>
+        <div class="cur" aria-hidden="true"><b><svg viewBox="0 0 24 24" width="26" height="26"><path d="M5 3l14 8-6 1.6L10.6 19z" fill="#eaf4f0" stroke="#04090a" stroke-width="1.5" stroke-linejoin="round"/></svg></b><i class="tap"></i></div>
+      </div>
+      <div class="cap">
+        <span class="lbl">Weekly roster import · Week Sunday to Saturday · Shift bands</span>
+        <h2>The week it runs on is the sheet he already sends.</h2>
+        <p>Upload the Excel file you already keep, or a photo of the printed sheet. Systo reads it into one week, Sunday to Saturday, in the three bands the team already works.</p>
+      </div>
+    </section>
+
+    <section class="st" id="s4" aria-label="Station 4">
+      <div class="screen">
+        <div class="drift">
+        <div class="app">
+          <aside class="rail">
+            <div class="brand"><i></i>Systo</div>
+            <div class="nav sel">Dashboard</div><div class="nav">My week</div><div class="nav">Live board</div><div class="nav">Swap</div><div class="nav">Leave</div><div class="nav">Moments</div><div class="nav">Insights</div>
+            <div class="spacer"></div>
+            <div class="who"><b>S</b><span>Salah · manager</span></div>
+          </aside>
+          <div class="main">
+            <div class="top">
+              <h1>Sign in</h1>
+              <div class="wk">one account per person</div>
+              <div class="grow"></div>
+              <div class="pill">manager approves</div>
+            </div>
+            <div class="body">
+  <div class="row2" style="height:100%">
+    <div class="card in" style="--i:2;display:flex;flex-direction:column;gap:8px;justify-content:center">
+      <div class="k">sign in</div>
+      <div class="li"><span class="t">salah@shift-swap.app</span><span class="s">email</span></div>
+      <div class="li"><span class="t">••••••••••</span><span class="s">password</span></div>
+      <div style="display:flex;gap:6px;margin-top:2px">
+        <div class="pill">manager</div><div class="pill" style="opacity:.5">employee</div>
+      </div>
+    </div>
+    <div class="card in" style="--i:6;display:flex;flex-direction:column;gap:6px">
+      <div class="k">approved and linked to a roster row</div>
+      <div class="list">
+        <div class="li ok in" style="--i:8"><span class="t">Salah · manager</span><span class="s">row 1</span></div>
+        <div class="li ok in" style="--i:10"><span class="t">Ahmed · employee</span><span class="s">row 2</span></div>
+        <div class="li ok in" style="--i:12"><span class="t">Mona · employee</span><span class="s">row 3</span></div>
+        <div class="li in" style="--i:14"><span class="t">Youssef · employee</span><span class="s">waiting</span></div>
+      </div>
+      <div class="n" style="font-size:clamp(7px,.75vw,11px);color:var(--mut)">Each person sees their own week. Nobody sees someone else's.</div>
+    </div>
+  </div></div>
+          </div>
+        </div>
+        </div>
+        <div class="cur" aria-hidden="true"><b><svg viewBox="0 0 24 24" width="26" height="26"><path d="M5 3l14 8-6 1.6L10.6 19z" fill="#eaf4f0" stroke="#04090a" stroke-width="1.5" stroke-linejoin="round"/></svg></b><i class="tap"></i></div>
+      </div>
+      <div class="cap">
+        <span class="lbl">Sign-in · Manager and employee · Manager approval</span>
+        <h2>Nobody sees someone else's week.</h2>
+        <p>Everyone signs in with their own account. The manager approves each person once and links them to their row on the roster, so what they see is their own shift.</p>
+      </div>
+    </section>
+
+    <section class="st" id="s5" aria-label="Station 5">
+      <div class="screen">
+        <div class="drift">
+        <div class="app">
+          <aside class="rail">
+            <div class="brand"><i></i>Systo</div>
+            <div class="nav sel">Dashboard</div><div class="nav">My week</div><div class="nav">Live board</div><div class="nav">Swap</div><div class="nav">Leave</div><div class="nav">Moments</div><div class="nav">Insights</div>
+            <div class="spacer"></div>
+            <div class="who"><b>S</b><span>Salah · manager</span></div>
+          </aside>
+          <div class="main">
+            <div class="top">
+              <h1>Dashboard</h1>
+              <div class="wk">week 51 · today, Tuesday</div>
+              <div class="grow"></div>
+              <div class="pill">live</div>
+            </div>
+            <div class="body">
+  <div class="row4" style="margin-bottom:8px">
+    <div class="card in" style="--i:2"><div class="k">today's shift</div><div class="v">08:00–16:00</div><div class="n">AM · office</div></div>
+    <div class="card in" style="--i:4"><div class="k">hours left</div><div class="v mono"><span data-count="6">0</span>h <span data-count="12">0</span>m</div><div class="n">counts down</div></div>
+    <div class="card in" style="--i:6"><div class="k">week hours</div><div class="v mono"><span data-count="38">0</span>.5<span class="dim" style="font-size:.5em"> / 43</span></div><div class="n">overtime past 43</div></div>
+    <div class="card in" style="--i:8"><div class="k">on now</div><div class="v mono"><span data-count="12">0</span><span class="dim" style="font-size:.55em"> / 14</span></div><div class="n">expected on the roster</div></div>
+  </div>
+  <div class="row2" style="flex:1;min-height:0">
+    <div class="card in" style="--i:11">
+      <div class="k">the week so far</div>
+      <div class="ringwrap" style="flex:1;min-height:0">
+        <svg viewBox="0 0 120 120">
+          <circle cx="60" cy="60" r="50" fill="none" stroke="rgba(53,230,166,.14)" stroke-width="7"/>
+          <circle class="dash" cx="60" cy="60" r="50" fill="none" stroke="#35e6a6" stroke-width="7"
+            stroke-linecap="round" stroke-dasharray="314" stroke-dashoffset="94"
+            transform="rotate(-90 60 60)" style="--from:314;--to:94"/>
+        </svg>
+        <div class="mid"><b><span data-count="38">0</span>.5</b><span>of 43 hours</span></div>
+      </div>
+    </div>
+    <div class="card in" style="--i:13">
+      <div class="k">what needs you</div>
+      <div class="list" style="margin-top:6px">
+        <div class="li warn in" style="--i:15"><span class="t">Cover short · Tue 16:00–00:00</span><span class="s">1 gap</span></div>
+        <div class="li in" style="--i:17"><span class="t">Swap request · Ahmed → Mona</span><span class="s">waiting</span></div>
+        <div class="li in" style="--i:19"><span class="t">Leave request · 4 Jan</span><span class="s">hold 48h</span></div>
+      </div>
+    </div>
+  </div></div>
+          </div>
+        </div>
+        </div>
+        <div class="cur" aria-hidden="true"><b><svg viewBox="0 0 24 24" width="26" height="26"><path d="M5 3l14 8-6 1.6L10.6 19z" fill="#eaf4f0" stroke="#04090a" stroke-width="1.5" stroke-linejoin="round"/></svg></b><i class="tap"></i></div>
+      </div>
+      <div class="cap">
+        <span class="lbl">Employee dashboard · Manager dashboard · Week at a glance</span>
+        <h2>Everything about your day, before the queue opens.</h2>
+        <p>Today's shift, the hours left in it, a live countdown, the week's hours with overtime past 43, your requests, who is on now, and what needs you. The manager gets the same screen for the team.</p>
+      </div>
+    </section>
+
+    <section class="st" id="s6" aria-label="Station 6">
+      <div class="screen">
+        <div class="drift">
+        <div class="app">
+          <aside class="rail">
+            <div class="brand"><i></i>Systo</div>
+            <div class="nav">Dashboard</div><div class="nav sel">My week</div><div class="nav">Live board</div><div class="nav">Swap</div><div class="nav">Leave</div><div class="nav">Moments</div><div class="nav">Insights</div>
+            <div class="spacer"></div>
+            <div class="who"><b>S</b><span>Salah · manager</span></div>
+          </aside>
+          <div class="main">
+            <div class="top">
+              <h1>My week · the team</h1>
+              <div class="wk">week 51 · office and home</div>
+              <div class="grow"></div>
+              <div class="pill">one colour per shift</div>
+            </div>
+            <div class="body">
+  <div style="flex:1;min-height:0">
+  <div class="week"><div class="day"><div class="h">Sun</div><div class="sh am in" style="--i:2">08–16</div><div class="sh nt in" style="--i:3">00–08</div></div><div class="day"><div class="h">Mon</div><div class="sh am in" style="--i:4">08–16</div><div class="sh pm in" style="--i:5">16–00</div></div><div class="day"><div class="h">Tue</div><div class="sh pm in" style="--i:6">16–00</div><div class="sh gap in" style="--i:7">short</div></div><div class="day"><div class="h">Wed</div><div class="sh am in" style="--i:8">08–16</div></div><div class="day"><div class="h">Thu</div><div class="sh nt in" style="--i:9">00–08</div><div class="sh pm in" style="--i:10">16–00</div></div><div class="day"><div class="h">Fri</div><div class="sh am in" style="--i:11">08–16</div></div><div class="day"><div class="h">Sat</div><div class="sh pm in" style="--i:12">16–00</div><div class="sh nt in" style="--i:13">00–08</div></div></div>
+  </div>
+  <div style="display:flex;gap:8px;align-items:center;margin-top:8px">
+    <div class="pill">add shift</div>
+    <div class="li in" style="--i:15;flex:1"><span class="t">Fri 26 · 08:00 → 16:00 · AM</span><span class="s">one field</span></div>
+  </div></div>
+          </div>
+        </div>
+        </div>
+        <div class="cur" aria-hidden="true"><b><svg viewBox="0 0 24 24" width="26" height="26"><path d="M5 3l14 8-6 1.6L10.6 19z" fill="#eaf4f0" stroke="#04090a" stroke-width="1.5" stroke-linejoin="round"/></svg></b><i class="tap"></i></div>
+      </div>
+      <div class="cap">
+        <span class="lbl">My week · Team schedule · Add shift</span>
+        <h2>Everyone reads the same week, in the same colours.</h2>
+        <p>Your own week and the whole team's, one colour per shift type, office or home, with the places where cover is short. A manager can add a shift with one date and time field.</p>
+      </div>
+    </section>
+
+    <section class="st" id="s7" aria-label="Station 7" data-cur=".row3 .li">
+      <div class="screen">
+        <div class="drift">
+        <div class="app">
+          <aside class="rail">
+            <div class="brand"><i></i>Systo</div>
+            <div class="nav">Dashboard</div><div class="nav">My week</div><div class="nav sel">Live board</div><div class="nav">Swap</div><div class="nav">Leave</div><div class="nav">Moments</div><div class="nav">Insights</div>
+            <div class="spacer"></div>
+            <div class="who"><b>S</b><span>Salah · manager</span></div>
+          </aside>
+          <div class="main">
+            <div class="top">
+              <h1>Live board</h1>
+              <div class="wk">Tuesday · 09:40</div>
+              <div class="grow"></div>
+              <div class="pill">now</div>
+            </div>
+            <div class="body">
+  <div class="row2" style="margin-bottom:8px">
+    <div class="card in" style="--i:2"><div class="k">expected against on now</div>
+      <div class="v mono"><span data-count="12">0</span><span class="dim" style="font-size:.55em"> / 14</span></div>
+      <div class="n">everyone on the roster counts, with or without an account</div></div>
+    <div class="card in" style="--i:4"><div class="k">manpower</div>
+      <div class="v mono"><span data-count="86">0</span>%</div>
+      <div class="n">two late · nobody marked no-show</div></div>
+  </div>
+  <div class="row3" style="flex:1;min-height:0">
+    <div class="card in" style="--i:6">
+        <div class="k">Now</div>
+        <div class="list" style="margin-top:6px">
+          <div class="li ok in" style="--i:8"><span class="t">Salah · AM · on</span></div><div class="li ok in" style="--i:10"><span class="t">Ahmed · AM · on</span></div><div class="li ok in" style="--i:12"><span class="t">Mona · AM · on</span></div><div class="li ok in" style="--i:14"><span class="t">Hana · AM · late 08:22</span></div><div class="li ok in" style="--i:16"><span class="t">Youssef · AM · on</span></div>
+        </div></div><div class="card in" style="--i:10">
+        <div class="k">Next</div>
+        <div class="list" style="margin-top:6px">
+          <div class="li warn in" style="--i:12"><span class="t">Mona · PM</span></div><div class="li warn in" style="--i:14"><span class="t">Hana · PM</span></div><div class="li warn in" style="--i:16"><span class="t">— open 18:00 —</span></div><div class="li warn in" style="--i:18"><span class="t">— open 20:00 —</span></div>
+        </div></div><div class="card in" style="--i:14">
+        <div class="k">Finished</div>
+        <div class="list" style="margin-top:6px">
+          <div class="li  in" style="--i:16"><span class="t">Night crew · 3</span></div><div class="li  in" style="--i:18"><span class="t">Handed over 08:05</span></div><div class="li  in" style="--i:20"><span class="t">Pulse down 14 min</span></div><div class="li  in" style="--i:22"><span class="t">Backlog cleared</span></div>
+        </div></div>
+  </div></div>
+          </div>
+        </div>
+        </div>
+        <div class="cur" aria-hidden="true"><b><svg viewBox="0 0 24 24" width="26" height="26"><path d="M5 3l14 8-6 1.6L10.6 19z" fill="#eaf4f0" stroke="#04090a" stroke-width="1.5" stroke-linejoin="round"/></svg></b><i class="tap"></i></div>
+      </div>
+      <div class="cap">
+        <span class="lbl">Live board · Manpower · Now, Next, Finished · Late and no-show</span>
+        <h2>The leader sees the hole before the queue does.</h2>
+        <p>Who is expected and who is actually on, as a number and a percentage. Everyone on the roster appears, even without an account, and anyone can be marked late or no-show.</p>
+      </div>
+    </section>
+
+    <section class="st" id="s8" aria-label="Station 8">
+      <div class="screen">
+        <div class="drift">
+        <div class="app">
+          <aside class="rail">
+            <div class="brand"><i></i>Systo</div>
+            <div class="nav">Dashboard</div><div class="nav">My week</div><div class="nav sel">Live board</div><div class="nav">Swap</div><div class="nav">Leave</div><div class="nav">Moments</div><div class="nav">Insights</div>
+            <div class="spacer"></div>
+            <div class="who"><b>S</b><span>Salah · manager</span></div>
+          </aside>
+          <div class="main">
+            <div class="top">
+              <h1>Shift timeline · Tuesday</h1>
+              <div class="wk">three bands · one leader each</div>
+              <div class="grow"></div>
+              <div class="pill">handover 15:50</div>
+            </div>
+            <div class="body">
+  <div class="tl" style="flex:1;min-height:0">
+    <div class="band in" style="--i:2"><div class="bh">AM · 08:00–16:00</div><div class="bl">Leader · Salah</div>
+      <div class="bn">Queue clean at 09:10. One late, marked 08:22.</div>
+      <div class="li ok in" style="--i:8;margin-top:auto"><span class="t">handover written</span><span class="s">15:50</span></div></div>
+    <div class="band in" style="--i:4"><div class="bh">PM · 16:00–00:00</div><div class="bl">Leader · Ahmed</div>
+      <div class="bn">Two on, one cover short from 18:00.</div>
+      <div class="li warn in" style="--i:10;margin-top:auto"><span class="t">cover short</span><span class="s">18:00</span></div></div>
+    <div class="band in" style="--i:6"><div class="bh">Night · 00:00–08:00</div><div class="bl">Leader · Mona</div>
+      <div class="bn">Nothing handed over yet.</div>
+      <div class="li in" style="--i:12;margin-top:auto"><span class="t">opens 00:00</span><span class="s">—</span></div></div>
+  </div>
+  <div style="display:flex;gap:8px;align-items:center;margin-top:8px">
+    <div class="pill">past days · 30</div>
+    <div class="li in" style="--i:15;flex:1"><span class="t">Monday · closed 08:04 · handed over by Salah</span><span class="s">close day</span></div>
+  </div></div>
+          </div>
+        </div>
+        </div>
+        <div class="cur" aria-hidden="true"><b><svg viewBox="0 0 24 24" width="26" height="26"><path d="M5 3l14 8-6 1.6L10.6 19z" fill="#eaf4f0" stroke="#04090a" stroke-width="1.5" stroke-linejoin="round"/></svg></b><i class="tap"></i></div>
+      </div>
+      <div class="cap">
+        <span class="lbl">Shift timeline · Leader and handover · Past days</span>
+        <h2>The handover stops being a conversation somebody forgot.</h2>
+        <p>The shift laid out in its three bands, with who is leading each one and what was handed over. The last thirty days stay readable, and a day can be closed.</p>
+      </div>
+    </section>
+
+    <section class="st" id="s9" aria-label="Station 9">
+      <div class="screen">
+        <div class="drift">
+        <div class="app">
+          <aside class="rail">
+            <div class="brand"><i></i>Systo</div>
+            <div class="nav">Dashboard</div><div class="nav">My week</div><div class="nav sel">Live board</div><div class="nav">Swap</div><div class="nav">Leave</div><div class="nav">Moments</div><div class="nav">Insights</div>
+            <div class="spacer"></div>
+            <div class="who"><b>S</b><span>Salah · manager</span></div>
+          </aside>
+          <div class="main">
+            <div class="top">
+              <h1>Incidents · leader tasks</h1>
+              <div class="wk">Tuesday · signed off by the leader</div>
+              <div class="grow"></div>
+              <div class="pill">record, not memory</div>
+            </div>
+            <div class="body">
+  <div class="row2" style="height:100%">
+    <div class="card in" style="--i:2">
+      <div class="k">incidents · the team's own categories</div>
+      <div class="list" style="margin-top:6px">
+        <div class="li in" style="--i:6"><span class="t">Q not receiving · Allianz Q</span><span class="s">TATSH</span></div>
+        <div class="li in" style="--i:8"><span class="t">Routing loop · Broker Q</span><span class="s">internal</span></div>
+        <div class="li in" style="--i:10"><span class="t">Pulse down 11:20 · 14 min</span><span class="s">VPN</span></div>
+        <div class="li in" style="--i:12"><span class="t">Backlog cleared 15:05</span><span class="s">backlog</span></div>
+      </div>
+    </div>
+    <div class="card in" style="--i:4">
+      <div class="k">leader tasks · assigned and signed off</div>
+      <div class="list" style="margin-top:6px">
+        <div class="li ok in" style="--i:7"><span class="t">Check Q depth</span><span class="s">signed · Mona</span></div>
+        <div class="li ok in" style="--i:9"><span class="t">Cover 18:00</span><span class="s">signed · Ahmed</span></div>
+        <div class="li in" style="--i:11"><span class="t">Pulse check 14:00</span><span class="s">open · Youssef</span></div>
+        <div class="li in" style="--i:13"><span class="t">Other task</span><span class="s">open</span></div>
+      </div>
+    </div>
+  </div></div>
+          </div>
+        </div>
+        </div>
+        <div class="cur" aria-hidden="true"><b><svg viewBox="0 0 24 24" width="26" height="26"><path d="M5 3l14 8-6 1.6L10.6 19z" fill="#eaf4f0" stroke="#04090a" stroke-width="1.5" stroke-linejoin="round"/></svg></b><i class="tap"></i></div>
+      </div>
+      <div class="cap">
+        <span class="lbl">Incidents · Leader tasks and sign-off</span>
+        <h2>The shift leaves a record instead of a memory.</h2>
+        <p>Incidents logged under the categories the team already uses, and the leader's tasks for the shift, assigned to a person and signed off.</p>
+      </div>
+    </section>
+
+    <section class="st" id="s10" aria-label="Station 10">
+      <div class="screen">
+        <div class="drift">
+        <div class="app">
+          <aside class="rail">
+            <div class="brand"><i></i>Systo</div>
+            <div class="nav">Dashboard</div><div class="nav">My week</div><div class="nav">Live board</div><div class="nav">Swap</div><div class="nav">Leave</div><div class="nav">Moments</div><div class="nav sel">Insights</div>
+            <div class="spacer"></div>
+            <div class="who"><b>S</b><span>Salah · manager</span></div>
+          </aside>
+          <div class="main">
+            <div class="top">
+              <h1>How the day ran</h1>
+              <div class="wk">Tuesday · marked hour by hour</div>
+              <div class="grow"></div>
+              <div class="pill">day average · normal</div>
+            </div>
+            <div class="body">
+  <div class="card in" style="--i:2;height:calc(100% - 58px);display:flex;flex-direction:column">
+    <div class="k">each hour, as the leader marked it</div>
+    <div class="bars" style="margin-top:8px;flex:1">
+      <div class="b q" style="--i:0;height:18%"></div><div class="b q" style="--i:1;height:26%"></div><div class="b " style="--i:2;height:34%"></div><div class="b " style="--i:3;height:52%"></div><div class="b " style="--i:4;height:71%"></div><div class="b r" style="--i:5;height:88%"></div><div class="b r" style="--i:6;height:96%"></div><div class="b " style="--i:7;height:74%"></div><div class="b " style="--i:8;height:62%"></div><div class="b " style="--i:9;height:80%"></div><div class="b r" style="--i:10;height:92%"></div><div class="b " style="--i:11;height:66%"></div><div class="b " style="--i:12;height:48%"></div><div class="b " style="--i:13;height:56%"></div><div class="b " style="--i:14;height:72%"></div><div class="b " style="--i:15;height:60%"></div><div class="b " style="--i:16;height:44%"></div><div class="b " style="--i:17;height:30%"></div><div class="b q" style="--i:18;height:22%"></div><div class="b q" style="--i:19;height:16%"></div>
+    </div>
+    <div style="display:flex;gap:10px;margin-top:6px;font-family:var(--mono);font-size:clamp(6px,.6vw,9px);letter-spacing:.12em;text-transform:uppercase;color:var(--dim)">
+      <span><i style="display:inline-block;width:7px;height:7px;background:var(--lime);border-radius:2px"></i> rush</span>
+      <span><i style="display:inline-block;width:7px;height:7px;background:var(--mint);border-radius:2px"></i> normal</span>
+      <span><i style="display:inline-block;width:7px;height:7px;background:rgba(143,168,162,.7);border-radius:2px"></i> quiet</span>
+    </div>
+  </div>
+  <div style="display:flex;gap:8px;margin-top:8px">
+    <div class="pill">day export · in progress</div>
+    <div class="pill">week export · in progress</div>
+  </div></div>
+          </div>
+        </div>
+        </div>
+        <div class="cur" aria-hidden="true"><b><svg viewBox="0 0 24 24" width="26" height="26"><path d="M5 3l14 8-6 1.6L10.6 19z" fill="#eaf4f0" stroke="#04090a" stroke-width="1.5" stroke-linejoin="round"/></svg></b><i class="tap"></i></div>
+      </div>
+      <div class="cap">
+        <span class="lbl">Rush, Normal, Quiet · Day and week export</span>
+        <h2>You can tell a hard day from a bad month.</h2>
+        <p>The leader marks each hour as rush, normal or quiet, and the shift averages it at the end. The day and the week can be exported.</p>
+      </div>
+    </section>
+
+    <section class="st" id="s11" aria-label="Station 11" data-cur=".arrow">
+      <div class="screen">
+        <div class="drift">
+        <div class="app">
+          <aside class="rail">
+            <div class="brand"><i></i>Systo</div>
+            <div class="nav">Dashboard</div><div class="nav">My week</div><div class="nav">Live board</div><div class="nav sel">Swap</div><div class="nav">Leave</div><div class="nav">Moments</div><div class="nav">Insights</div>
+            <div class="spacer"></div>
+            <div class="who"><b>S</b><span>Salah · manager</span></div>
+          </aside>
+          <div class="main">
+            <div class="top">
+              <h1>Swap offer</h1>
+              <div class="wk">Tuesday 16:00–00:00</div>
+              <div class="grow"></div>
+              <div class="pill">four hours, not a whole day</div>
+            </div>
+            <div class="body">
+  <div class="sw" style="flex:1;min-height:0">
+    <div class="track">
+      <div class="blk a">
+        <span class="d">Tue · PM</span><b>16:00</b>
+        <span class="o"><span class="b1">yours</span><span class="b2">Mona's now</span></span>
+      </div>
+      <div class="blk b">
+        <span class="d">Thu · AM</span><b>12:00</b>
+        <span class="o"><span class="b1">Mona's</span><span class="b2">yours now</span></span>
+      </div>
+      <div class="arrow">⇄</div>
+    </div>
+    <div class="swfoot">
+      <span class="d">four hours for four hours · the rest of both days untouched</span>
+    </div>
+  </div>
+  <div style="display:flex;gap:8px;align-items:center;margin-top:8px">
+    <div class="pill pop" style="--i:9">difference · 0h</div>
+    <div class="li in" style="--i:10;flex:1"><span class="t">Alternative times · 14:00, 18:00 Thursday</span><span class="s">2 more slots</span></div>
+  </div>
+  </div></div>
+          </div>
+        </div>
+        </div>
+        <div class="cur" aria-hidden="true"><b><svg viewBox="0 0 24 24" width="26" height="26"><path d="M5 3l14 8-6 1.6L10.6 19z" fill="#eaf4f0" stroke="#04090a" stroke-width="1.5" stroke-linejoin="round"/></svg></b><i class="tap"></i></div>
+      </div>
+      <div class="cap">
+        <span class="lbl">Swap offer · Part of a shift · Alternative times · The difference</span>
+        <h2>Four hours can change hands without a whole day changing hands.</h2>
+        <p>Offer a shift, or only some hours of it, with more than one time you could take instead. Systo shows what you give and what you take as two numbers and the difference between them.</p>
+      </div>
+    </section>
+
+    <section class="st" id="s12" aria-label="Station 12">
+      <div class="screen">
+        <div class="drift">
+        <div class="app">
+          <aside class="rail">
+            <div class="brand"><i></i>Systo</div>
+            <div class="nav">Dashboard</div><div class="nav">My week</div><div class="nav">Live board</div><div class="nav sel">Swap</div><div class="nav">Leave</div><div class="nav">Moments</div><div class="nav">Insights</div>
+            <div class="spacer"></div>
+            <div class="who"><b>S</b><span>Salah · manager</span></div>
+          </aside>
+          <div class="main">
+            <div class="top">
+              <h1>Swap · checked before it confirms</h1>
+              <div class="wk">Tuesday 16:00 → Thursday 12:00</div>
+              <div class="grow"></div>
+              <div class="pill">no overlap</div>
+            </div>
+            <div class="body">
+  <div class="row2" style="height:100%">
+    <div class="card in" style="--i:2">
+      <div class="k">before it confirms</div>
+      <div class="check" style="margin-top:8px">
+        <div class="c done in" style="--i:5"><span class="bx">✓</span> Hours do not land on a shift you already have<span class="cst">checked</span></div>
+        <div class="c done in" style="--i:8"><span class="bx">✓</span> Both people are on the roster<span class="cst">checked</span></div>
+        <div class="c done in" style="--i:11"><span class="bx">✓</span> The week stays inside 43 hours<span class="cst">checked</span></div>
+      </div>
+    </div>
+    <div class="card in" style="--i:4">
+      <div class="k">where it stands</div>
+      <div class="list" style="margin-top:8px">
+        <div class="li ok in" style="--i:6"><span class="t">Offered</span><span class="s">status</span></div>
+        <div class="li ok in" style="--i:8"><span class="t">Accepted by Mona</span><span class="s">status</span></div>
+        <div class="li warn in" style="--i:10"><span class="t">Waiting for the manager</span><span class="s">approve</span></div>
+        <div class="li in" style="--i:12"><span class="t">History keeps what was asked and what happened</span><span class="s">history</span></div>
+      </div>
+    </div>
+  </div></div>
+          </div>
+        </div>
+        </div>
+        <div class="cur" aria-hidden="true"><b><svg viewBox="0 0 24 24" width="26" height="26"><path d="M5 3l14 8-6 1.6L10.6 19z" fill="#eaf4f0" stroke="#04090a" stroke-width="1.5" stroke-linejoin="round"/></svg></b><i class="tap"></i></div>
+      </div>
+      <div class="cap">
+        <span class="lbl">Overlap check · Statuses · Manager approval · Find cover · History</span>
+        <h2>Nobody agrees to a swap that does not fit.</h2>
+        <p>Before it confirms, Systo checks the hours do not land on a shift you already have. Every offer carries a status, the manager approves it, and the history keeps what was asked and what happened.</p>
+      </div>
+    </section>
+
+    <section class="st" id="s13" aria-label="Station 13" data-cur=".list .li.warn">
+      <div class="screen">
+        <div class="drift">
+        <div class="app">
+          <aside class="rail">
+            <div class="brand"><i></i>Systo</div>
+            <div class="nav">Dashboard</div><div class="nav">My week</div><div class="nav">Live board</div><div class="nav">Swap</div><div class="nav sel">Leave</div><div class="nav">Moments</div><div class="nav">Insights</div>
+            <div class="spacer"></div>
+            <div class="who"><b>S</b><span>Salah · manager</span></div>
+          </aside>
+          <div class="main">
+            <div class="top">
+              <h1>Leave</h1>
+              <div class="wk">January · Egypt holidays in the calendar</div>
+              <div class="grow"></div>
+              <div class="pill">hold 48h</div>
+            </div>
+            <div class="body">
+  <div class="row2" style="height:100%">
+    <div class="card in" style="--i:2">
+      <div class="k">balances</div>
+      <div class="v mono"><span data-count="21">0</span><span class="dim" style="font-size:.5em"> annual</span></div>
+      <div class="v mono" style="margin-top:.3em"><span data-count="7">0</span><span class="dim" style="font-size:.5em"> emergency</span></div>
+      <div class="list" style="margin-top:10px">
+        <div class="li warn in" style="--i:8"><span class="t">4 Jan · Mona</span><span class="s">hold 48h</span></div>
+        <div class="li ok in" style="--i:10"><span class="t">11 Jan · Ahmed</span><span class="s">approved</span></div>
+        <div class="li in" style="--i:12"><span class="t">18 Jan · Youssef</span><span class="s">capacity</span></div>
+      </div>
+    </div>
+    <div class="card in" style="--i:4">
+      <div class="k">the calendar · one day, one limit</div>
+      <div style="display:grid;grid-template-columns:repeat(7,1fr);gap:3px;margin-top:8px">
+        <div class="sh  in" style="--i:6">1</div><div class="sh  in" style="--i:7">2</div><div class="sh  in" style="--i:8">3</div><div class="sh  in" style="--i:9">4</div><div class="sh  in" style="--i:10">5</div><div class="sh ok in" style="--i:11">6</div><div class="sh ok in" style="--i:12">7</div><div class="sh  in" style="--i:13">8</div><div class="sh  in" style="--i:14">9</div><div class="sh  in" style="--i:15">10</div><div class="sh  in" style="--i:16">11</div><div class="sh  in" style="--i:17">12</div><div class="sh ok in" style="--i:18">13</div><div class="sh  in" style="--i:19">14</div><div class="sh  in" style="--i:20">15</div><div class="sh  in" style="--i:21">16</div><div class="sh  in" style="--i:22">17</div><div class="sh  in" style="--i:23">18</div><div class="sh  in" style="--i:24">19</div><div class="sh ok in" style="--i:25">20</div><div class="sh ok in" style="--i:26">21</div>
+      </div>
+      <div class="n" style="font-size:clamp(6.5px,.72vw,10.5px);color:var(--mut);margin-top:8px">A request holds its day for 48 hours. A daily limit stops the whole team taking the same day.</div>
+    </div>
+  </div></div>
+          </div>
+        </div>
+        </div>
+        <div class="cur" aria-hidden="true"><b><svg viewBox="0 0 24 24" width="26" height="26"><path d="M5 3l14 8-6 1.6L10.6 19z" fill="#eaf4f0" stroke="#04090a" stroke-width="1.5" stroke-linejoin="round"/></svg></b><i class="tap"></i></div>
+      </div>
+      <div class="cap">
+        <span class="lbl">Leave balances · Leave calendar · Hold and approve · Capacity limit</span>
+        <h2>Time off stops being a message the manager has to remember.</h2>
+        <p>Twenty one annual days and seven emergency days, on a calendar that already knows Egypt's holidays. A request holds its day for 48 hours, the manager approves or rejects it, and a daily limit stops the whole team taking the same day.</p>
+      </div>
+    </section>
+
+    <section class="st" id="s14" aria-label="Station 14">
+      <div class="screen">
+        <div class="drift">
+        <div class="app">
+          <aside class="rail">
+            <div class="brand"><i></i>Systo</div>
+            <div class="nav">Dashboard</div><div class="nav">My week</div><div class="nav">Live board</div><div class="nav">Swap</div><div class="nav">Leave</div><div class="nav sel">Moments</div><div class="nav">Insights</div>
+            <div class="spacer"></div>
+            <div class="who"><b>S</b><span>Salah · manager</span></div>
+          </aside>
+          <div class="main">
+            <div class="top">
+              <h1>Moments · break timer</h1>
+              <div class="wk">the parts that are people</div>
+              <div class="grow"></div>
+              <div class="pill">twelve moves</div>
+            </div>
+            <div class="body">
+  <div class="row2" style="height:100%">
+    <div class="card in" style="--i:2">
+      <div class="k">moments</div>
+      <div class="list" style="margin-top:8px">
+        <div class="li in" style="--i:5"><span class="t">Mona · birthday, 2 Jan</span><span class="s">2 jan</span></div>
+        <div class="li in" style="--i:7"><span class="t">Ahmed · wedding, 14 Feb</span><span class="s">14 feb</span></div>
+        <div class="li in" style="--i:9"><span class="t">Hana · new baby, 3 Mar</span><span class="s">3 mar</span></div>
+      </div>
+      <div class="li ok in" style="--i:12;margin-top:10px"><span class="t">Congratulations, everyone can see it</span><span class="s">posted</span></div>
+      <div class="li in" style="--i:15"><span class="t">This week · 2 birthdays, 1 new baby</span><span class="s">moments</span></div>
+    </div>
+    <div class="card in" style="--i:4">
+      <div class="k">break timer · twelve moves, drawn for a desk</div>
+      <div class="ringwrap" style="flex:1;min-height:0">
+        <svg viewBox="0 0 120 120">
+          <circle cx="60" cy="60" r="50" fill="none" stroke="rgba(53,230,166,.14)" stroke-width="7"/>
+          <circle class="dash" cx="60" cy="60" r="50" fill="none" stroke="#c9f24c" stroke-width="7"
+            stroke-linecap="round" stroke-dasharray="314" stroke-dashoffset="118"
+            transform="rotate(-90 60 60)" style="--from:314;--to:118"/>
+        </svg>
+        <div class="mid"><b><span data-count="7">0</span>/12</b><span>move 7 · shoulders</span></div>
+      </div>
+    </div>
+  </div></div>
+          </div>
+        </div>
+        </div>
+        <div class="cur" aria-hidden="true"><b><svg viewBox="0 0 24 24" width="26" height="26"><path d="M5 3l14 8-6 1.6L10.6 19z" fill="#eaf4f0" stroke="#04090a" stroke-width="1.5" stroke-linejoin="round"/></svg></b><i class="tap"></i></div>
+      </div>
+      <div class="cap">
+        <span class="lbl">Moments · Break timer</span>
+        <h2>The parts that are people still happen here.</h2>
+        <p>Moments shows birthdays, weddings and new babies, with a congratulations everyone can see. The break timer gives twelve moves drawn for a desk, not a gym.</p>
+      </div>
+    </section>
+
+    <section class="st" id="s15" aria-label="Station 15">
+      <div class="screen">
+        <div class="drift">
+        <div class="app">
+          <aside class="rail">
+            <div class="brand"><i></i>Systo</div>
+            <div class="nav">Dashboard</div><div class="nav">My week</div><div class="nav">Live board</div><div class="nav">Swap</div><div class="nav">Leave</div><div class="nav">Moments</div><div class="nav sel">Insights</div>
+            <div class="spacer"></div>
+            <div class="who"><b>S</b><span>Salah · manager</span></div>
+          </aside>
+          <div class="main">
+            <div class="top">
+              <h1>Insights</h1>
+              <div class="wk">the week, measured</div>
+              <div class="grow"></div>
+              <div class="pill">awaiting figures</div>
+            </div>
+            <div class="body">
+  <div class="row4" style="margin-bottom:8px">
+    <div class="card in" style="--i:2"><div class="k">Swaps made in the system</div><div class="v mono dim">—</div><div class="n">awaiting figures</div></div><div class="card in" style="--i:5"><div class="k">Gaps covered before the shift</div><div class="v mono dim">—</div><div class="n">awaiting figures</div></div><div class="card in" style="--i:8"><div class="k">Time from gap to cover</div><div class="v mono dim">—</div><div class="n">awaiting figures</div></div><div class="card in" style="--i:11"><div class="k">Leader hours returned</div><div class="v mono dim">—</div><div class="n">awaiting figures</div></div>
+  </div>
+  <div class="row2" style="flex:1;min-height:0">
+    <div class="card in" style="--i:12;display:flex;flex-direction:column">
+      <div class="k">staffing against output · shape only, no numbers yet</div>
+      <div class="bars" style="margin-top:8px;flex:1">
+        <div class="b" style="--i:0;height:40%"></div><div class="b" style="--i:1;height:52%"></div><div class="b" style="--i:2;height:61%"></div><div class="b" style="--i:3;height:74%"></div><div class="b" style="--i:4;height:66%"></div><div class="b" style="--i:5;height:58%"></div><div class="b" style="--i:6;height:49%"></div><div class="b" style="--i:7;height:44%"></div>
+      </div>
+    </div>
+    <div class="card in" style="--i:14">
+      <div class="k">the weekly email</div>
+      <div class="li in" style="--i:16;margin-top:8px"><span class="t">Monday 07:00 · the week that was</span><span class="s">in progress</span></div>
+      <div class="n" style="font-size:clamp(6.5px,.72vw,10.5px);color:var(--mut);margin-top:8px">Arrives without anyone asking for it, once the figures are real.</div>
+    </div>
+  </div></div>
+          </div>
+        </div>
+        </div>
+        <div class="cur" aria-hidden="true"><b><svg viewBox="0 0 24 24" width="26" height="26"><path d="M5 3l14 8-6 1.6L10.6 19z" fill="#eaf4f0" stroke="#04090a" stroke-width="1.5" stroke-linejoin="round"/></svg></b><i class="tap"></i></div>
+      </div>
+      <div class="cap">
+        <span class="lbl">Insights · Absence patterns · Staffing against output · Export and the weekly email</span>
+        <h2>This is what it changed.</h2>
+        <p>Absence patterns, staffing against output, and the hours the system was down, filterable and exportable, with a weekly report that arrives without anyone asking for it.</p>
+      </div>
+    </section>
+
+    <section class="st" id="s16" aria-label="Station 16">
+      <div class="screen">
+        <div class="drift">
+        <div class="app">
+          <aside class="rail">
+            <div class="brand"><i></i>Systo</div>
+            <div class="nav sel">Dashboard</div><div class="nav">My week</div><div class="nav">Live board</div><div class="nav">Swap</div><div class="nav">Leave</div><div class="nav">Moments</div><div class="nav">Insights</div>
+            <div class="spacer"></div>
+            <div class="who"><b>S</b><span>Salah · manager</span></div>
+          </aside>
+          <div class="main">
+            <div class="top">
+              <h1>Where it runs</h1>
+              <div class="wk">the team’s own account</div>
+              <div class="grow"></div>
+              <div class="pill">free plan</div>
+            </div>
+            <div class="body">
+  <div class="row2" style="height:100%">
+    <div class="card in" style="--i:2">
+      <div class="k">today</div>
+      <div class="check" style="margin-top:10px">
+        <div class="c done in" style="--i:5"><span class="bx">✓</span> Runs on the team's own Railway account<span class="cst">live</span></div>
+        <div class="c done in" style="--i:8"><span class="bx">✓</span> Free plan<span class="cst">no cost</span></div>
+        <div class="c done in" style="--i:11"><span class="bx">✓</span> Sleeps when nobody is using it<span class="cst">idle</span></div>
+      </div>
+    </div>
+    <div class="card in" style="--i:4">
+      <div class="k">after the company says yes</div>
+      <div class="check" style="margin-top:10px">
+        <div class="c in" style="--i:7"><span class="bx"></span> Company approval at the next meeting<span class="cst">next</span></div>
+        <div class="c in" style="--i:10"><span class="bx"></span> A name of its own<span class="cst">after that</span></div>
+      </div>
+      <div class="n" style="font-size:clamp(6.5px,.72vw,10.5px);color:var(--mut);margin-top:12px">Nothing here is promised: the plan is free, the name waits for the meeting.</div>
+    </div>
+  </div></div>
+          </div>
+        </div>
+        </div>
+        <div class="cur" aria-hidden="true"><b><svg viewBox="0 0 24 24" width="26" height="26"><path d="M5 3l14 8-6 1.6L10.6 19z" fill="#eaf4f0" stroke="#04090a" stroke-width="1.5" stroke-linejoin="round"/></svg></b><i class="tap"></i></div>
+      </div>
+      <div class="cap">
+        <span class="lbl">Hosting · Approvals · Domain</span>
+        <h2>It leaves his laptop when the company says yes.</h2>
+        <p>It runs on the team's own Railway account on the free plan, which sleeps when nobody is using it. It gets a name of its own when the company approves it at the next meeting.</p>
+      </div>
+    </section>
+</main>
+<div class="hud">
+  <span id="count">01 / 16</span>
+  <div class="dots"><span class="dot on"></span><span class="dot"></span><span class="dot"></span><span class="dot"></span><span class="dot"></span><span class="dot"></span><span class="dot"></span><span class="dot"></span><span class="dot"></span><span class="dot"></span><span class="dot"></span><span class="dot"></span><span class="dot"></span><span class="dot"></span><span class="dot"></span><span class="dot"></span></div>
+</div>
+<script>/* ==========================================================================
+   Navigation, the tap and the counters.
+   The words land on arrival. The screen acts when the cursor taps it, so the
+   action reads as caused rather than as decoration.
+   ========================================================================== */
+(() => {
+  const stations = [...document.querySelectorAll('.st')];
+  const dots = [...document.querySelectorAll('.dot')];
+  const count = document.getElementById('count');
+  const total = stations.length;
+  const LEAD = 90;      /* the type gets a head start */
+  const TRAVEL = 580;   /* the hand crossing the screen */
+  let current = 0;
+  let t1 = 0, t2 = 0;
+
+  const pad = (n) => String(n).padStart(2, '0');
+
+  function runCounters(root, instant) {
+    root.querySelectorAll('[data-count]').forEach((el) => {
+      const to = Number(el.dataset.count) || 0;
+      if (instant) { el.textContent = String(to); return; }
+      const t0 = performance.now();
+      const dur = 520;
+      const tick = (t) => {
+        const p = Math.min(1, (t - t0) / dur);
+        const e = 1 - Math.pow(1 - p, 3);
+        el.textContent = String(Math.round(to * e));
+        if (p < 1) requestAnimationFrame(tick);
+      };
+      el.textContent = '0';
+      requestAnimationFrame(tick);
+    });
+  }
+
+  function aim(st) {
+    const cur = st.querySelector('.cur');
+    const screen = st.querySelector('.screen');
+    if (!cur || !screen) return;
+    const sr = screen.getBoundingClientRect();
+    let t = st.dataset.cur ? st.querySelector(st.dataset.cur) : null;
+    if (!t) t = st.querySelector('.nav.sel');
+    if (!t) t = st.querySelector('.body > *');
+    if (!t) return;
+    const r = t.getBoundingClientRect();
+    const x = r.left - sr.left + r.width * 0.5;
+    const y = r.top - sr.top + r.height * 0.45;
+    const sx = x > sr.width * 0.55 ? sr.width * 0.11 : sr.width * 0.89;
+    const sy = y > sr.height * 0.55 ? sr.height * 0.13 : sr.height * 0.93;
+    cur.style.setProperty('--sx', sx + 'px');
+    cur.style.setProperty('--sy', sy + 'px');
+    cur.style.setProperty('--tx', x + 'px');
+    cur.style.setProperty('--ty', y + 'px');
+  }
+
+  function show(n, { instant = false } = {}) {
+    n = Math.max(0, Math.min(total - 1, n));
+    if (n === current && !instant) return;
+    const prev = stations[current];
+    const next = stations[n];
+    clearTimeout(t1); clearTimeout(t2);
+
+    if (prev !== next) {
+      prev.classList.remove('on');
+      prev.classList.add('leaving');
+      setTimeout(() => prev.classList.remove('leaving'), 260);
+    }
+    current = n;
+
+    /* reset the next station to its waiting state */
+    next.classList.remove('clicked', 'go');
+    const cur = next.querySelector('.cur');
+    if (cur) cur.classList.remove('placed');
+    void next.offsetWidth;
+
+    aim(next);
+    next.classList.add('on');
+    dots.forEach((d, i) => d.classList.toggle('on', i === n));
+    count.textContent = `${pad(n + 1)} / ${total}`;
+
+    if (instant) {
+      if (cur) cur.classList.add('placed');
+      next.classList.add('go', 'clicked');
+      runCounters(next, true);
+    } else {
+      t1 = setTimeout(() => next.classList.add('go'), LEAD);
+      t2 = setTimeout(() => {
+        next.classList.add('clicked');
+        runCounters(next, false);
+      }, LEAD + TRAVEL);
+    }
+    if (location.hash !== `#${n + 1}`) history.replaceState(null, '', `#${n + 1}`);
+  }
+
+  const next = () => show(current + 1);
+  const prev = () => show(current - 1);
+
+  addEventListener('keydown', (e) => {
+    const k = e.key;
+    if (k === 'ArrowRight' || k === 'ArrowDown' || k === ' ' || k === 'PageDown' || k === 'Enter') { e.preventDefault(); next(); }
+    else if (k === 'ArrowLeft' || k === 'ArrowUp' || k === 'PageUp') { e.preventDefault(); prev(); }
+    else if (k === 'Home') show(0);
+    else if (k === 'End') show(total - 1);
+  });
+
+  let wheelLock = 0;
+  addEventListener('wheel', (e) => {
+    const now = Date.now();
+    if (now < wheelLock || Math.abs(e.deltaY) < 18) return;
+    wheelLock = now + 620;
+    e.deltaY > 0 ? next() : prev();
+  }, { passive: true });
+
+  let tx = 0, ty = 0, tt = 0;
+  addEventListener('touchstart', (e) => {
+    const t = e.changedTouches[0]; tx = t.clientX; ty = t.clientY; tt = Date.now();
+  }, { passive: true });
+  addEventListener('touchend', (e) => {
+    const t = e.changedTouches[0];
+    const dx = t.clientX - tx, dy = t.clientY - ty, dt = Date.now() - tt;
+    if (dt > 900) return;
+    if (Math.abs(dy) < 36 && Math.abs(dx) < 36) return;
+    const fwd = Math.abs(dy) > Math.abs(dx) ? dy < 0 : dx < 0;
+    fwd ? next() : prev();
+  }, { passive: true });
+
+  dots.forEach((d, i) => d.addEventListener('click', () => show(i)));
+
+  let rz = 0;
+  addEventListener('resize', () => {
+    clearTimeout(rz);
+    rz = setTimeout(() => {
+      const st = stations[current];
+      aim(st);
+      st.querySelector('.cur')?.classList.add('placed');
+    }, 120);
+  });
+
+  const start = Number((location.hash || '#1').slice(1)) - 1;
+  current = 0;
+  stations[0].classList.remove('on');
+  show(Number.isFinite(start) && start > 0 ? start : 0, { instant: false });
+
+  window.deck = { go: show, get current() { return current; }, get count() { return total; } };
+})();
+</script>
+</body>
+</html>
