@@ -180,9 +180,12 @@ h1 .q{font-family:Instr,serif;font-style:italic;font-weight:400;letter-spacing:-
 .mom .n{font-size:21px;font-weight:600;margin-top:9px}
 .mom .d{font-family:JBM,monospace;font-size:10px;letter-spacing:.14em;color:var(--muted);margin-top:6px}
 .moves{display:grid;grid-template-columns:repeat(6,1fr);gap:8px}
-.move{border:1px solid rgba(255,255,255,.06);border-radius:10px;height:76px;display:flex;align-items:flex-end;
-  padding:8px;font-family:JBM,monospace;font-size:9px;letter-spacing:.1em;text-transform:uppercase;color:#8fa7a0;
-  background:linear-gradient(160deg,rgba(53,230,166,.09),rgba(255,255,255,.01))}
+.move{border:1px solid rgba(255,255,255,.06);border-radius:10px;height:92px;display:flex;flex-direction:column;justify-content:space-between;
+  padding:10px;font-family:JBM,monospace;font-size:9px;letter-spacing:.1em;text-transform:uppercase;color:#9fb6af;
+  background:linear-gradient(160deg,rgba(53,230,166,.12),rgba(255,255,255,.01));position:relative;overflow:hidden}
+.move:after{content:"";position:absolute;left:0;right:0;bottom:0;height:2px;background:linear-gradient(90deg,rgba(53,230,166,.55),rgba(53,230,166,0))}
+.move .mn{font-size:10px;color:var(--mint);letter-spacing:.16em}
+.move .mt{align-self:flex-start}
 
 /* insights (09) */
 .chart{display:flex;align-items:flex-end;gap:14px;height:300px;border-bottom:1px solid var(--hair);padding-bottom:0}
@@ -491,12 +494,7 @@ body.reel #index ol{grid-template-columns:1fr}
           <div class="mom"><div class="k">Wedding</div><div class="n">Omar Hassan</div><div class="d">03 Feb</div></div>
           <div class="mom"><div class="k">New baby</div><div class="n">Salma Nabil</div><div class="d">21 Feb</div></div>
         </div>
-        <div class="moves">
-          <div class="move">Neck</div><div class="move">Wrists</div><div class="move">Shoulders</div>
-          <div class="move">Back</div><div class="move">Hips</div><div class="move">Calves</div>
-          <div class="move">Eyes</div><div class="move">Breath</div><div class="move">Desk push</div>
-          <div class="move">Squat</div><div class="move">Reach</div><div class="move">Reset</div>
-        </div>
+        <div class="moves"><div class="move"><span class="mn">01</span><span class="mt">Neck</span></div><div class="move"><span class="mn">02</span><span class="mt">Wrists</span></div><div class="move"><span class="mn">03</span><span class="mt">Shoulders</span></div><div class="move"><span class="mn">04</span><span class="mt">Back</span></div><div class="move"><span class="mn">05</span><span class="mt">Hips</span></div><div class="move"><span class="mn">06</span><span class="mt">Calves</span></div><div class="move"><span class="mn">07</span><span class="mt">Eyes</span></div><div class="move"><span class="mn">08</span><span class="mt">Breath</span></div><div class="move"><span class="mn">09</span><span class="mt">Desk push</span></div><div class="move"><span class="mn">10</span><span class="mt">Squat</span></div><div class="move"><span class="mn">11</span><span class="mt">Reach</span></div><div class="move"><span class="mn">12</span><span class="mt">Reset</span></div></div>
       </div>
     </div>
   </section>
