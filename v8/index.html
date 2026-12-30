@@ -78,6 +78,18 @@ html,body{height:100%;overflow:hidden;background:var(--base);color:var(--ink);fo
 @media (prefers-reduced-motion: reduce){
   .cue{transition:none}
 }
+
+/* ---- portrait phones ---- */
+@media (max-width: 560px){
+  .bar{gap:10px;padding:8px 12px;font-size:11px;bottom:16px;left:12px;right:12px;transform:none;justify-content:space-between}
+  .bar .name{min-width:0;max-width:96px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .bar .sep{display:none}
+  .dots{gap:5px}
+  .toggle{padding:5px 9px;font-size:10px;letter-spacing:.04em}
+  .hint{bottom:70px;font-size:10px;letter-spacing:.12em;text-align:center;width:100%}
+  .cue{top:12px;right:12px;left:12px;width:auto}
+  body.portrait .bar{flex-wrap:nowrap}
+}
 </style>
 </head>
 <body>
@@ -170,7 +182,8 @@ html,body{height:100%;overflow:hidden;background:var(--base);color:var(--ink);fo
   }
 
   /* ---------- text -------------------------------------------------------- */
-  function textMesh(text, o = {}) {
+  const TEXTS = [];
+  function paintText(m, text, o) {
     const size = o.size || 64, weight = o.weight || 600, color = o.color || '#eaf4f0';
     const maxW = o.maxW || 900, lh = o.lineH || 1.22, align = o.align || 'left';
     const pad = 24;
@@ -200,12 +213,21 @@ html,body{height:100%;overflow:hidden;background:var(--base);color:var(--ink);fo
     const tex = new THREE.CanvasTexture(cv);
     tex.anisotropy = 4;
     const scale = (o.scale || 0.011);
-    const m = new THREE.Mesh(
-      new THREE.PlaneGeometry(w * scale, h * scale),
-      new THREE.MeshBasicMaterial({ map: tex, transparent: true, depthWrite: false, opacity: o.opacity ?? 1 })
-    );
+    if (m.geometry) m.geometry.dispose();
+    if (m.material.map) m.material.map.dispose();
+    m.geometry = new THREE.PlaneGeometry(w * scale, h * scale);
+    m.material.map = tex;
+    m.material.opacity = o.opacity ?? 1;
+    m.material.needsUpdate = true;
     m.userData.tex = tex;
+    return m;
+  }
+  function textMesh(text, o = {}) {
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(1, 1),
+      new THREE.MeshBasicMaterial({ transparent: true, depthWrite: false, opacity: o.opacity ?? 1 }));
     m.renderOrder = 5;
+    paintText(m, text, o);
+    TEXTS.push({ mesh: m, text, o });
     return m;
   }
 
@@ -292,7 +314,7 @@ html,body{height:100%;overflow:hidden;background:var(--base);color:var(--ink);fo
   /* ---------- zone 00 — the hook ------------------------------------------ */
   const z0 = new THREE.Group(); z0.position.copy(ZONES[0].at); world.add(z0);
   const hookTitle = textMesh('Who is on duty, who is on break, and who owns tonight\u2019s Night handover \u2014 right now?',
-    { size: 76, weight: 700, maxW: 1180, scale: 0.0125, lineH: 1.18 });
+    { size: 76, weight: 700, maxW: 1180, scale: 0.0125, lineH: 1.18, pSize: 54, pMaxW: 430 });
   hookTitle.position.set(0, 0.9, 0);
   z0.add(hookTitle);
   const hookCue = textMesh('If it takes more than 5 seconds, it\u2019s a visibility gap.',
@@ -300,9 +322,10 @@ html,body{height:100%;overflow:hidden;background:var(--base);color:var(--ink);fo
   hookCue.position.set(0, -2.0, 0.1);
   hookCue.material.opacity = 0;
   z0.add(hookCue);
-  const kicker = textMesh('SYSTO  \u00b7  COMMAND PULSE', { size: 30, weight: 600, color: '#5eead4', maxW: 800, scale: 0.009 });
+  const kicker = textMesh('SYSTO  \u00b7  COMMAND PULSE', { size: 30, weight: 600, color: '#5eead4', maxW: 800, scale: 0.009, pMaxW: 430 });
   kicker.position.set(0, 3.2, 0);
   z0.add(kicker);
+  [hookTitle, hookCue, kicker].forEach(o => { o.userData.home = o.position.clone(); });
 
   /* ---------- zone 01 — friction shards ----------------------------------- */
   const SHARDS = [
@@ -326,14 +349,15 @@ html,body{height:100%;overflow:hidden;background:var(--base);color:var(--ink);fo
     shape.closePath();
     const geo = new THREE.ExtrudeGeometry(shape, { depth: 0.14, bevelEnabled: false });
     g.add(new THREE.Mesh(geo, glass(s.c, 0.30, 0.42)));
-    const lab = textMesh(s.t, { size: 42, weight: 700, maxW: 340, scale: 0.0062 });
+    const lab = textMesh(s.t, { size: 42, weight: 700, maxW: 340, scale: 0.0062, pMaxW: 340 });
     lab.position.set(0, 0.15, 0.16);
     g.add(lab);
-    const sub = textMesh(s.s, { size: 30, weight: 400, color: '#f4fbf8', maxW: 330, scale: 0.0074 });
+    const sub = textMesh(s.s, { size: 30, weight: 400, color: '#f4fbf8', maxW: 330, scale: 0.0074, pMaxW: 330 });
     sub.position.set(0, -0.95, 0.16);
     g.add(sub);
     g.position.set(s.x, s.y, 0);
     g.userData.base = new THREE.Vector3(s.x, s.y, 0);
+    g.userData.home = g.position.clone();
     g.userData.ph = i * 1.7;
     z1.add(g);
     shardMeshes.push(g);
@@ -359,6 +383,7 @@ html,body{height:100%;overflow:hidden;background:var(--base);color:var(--ink);fo
   bridgeLbl.position.set(0, -3.4, 0.3); z2.add(bridgeLbl);
   const bridgeBy = textMesh('Developed and designed by Salah Farghaly', { size: 28, weight: 500, color: '#7fe0b4', maxW: 800, scale: 0.009 });
   bridgeBy.position.set(0, -4.5, 0.3); z2.add(bridgeBy);
+  [bridgeLbl, bridgeBy].forEach(o => { o.userData.home = o.position.clone(); });
 
   /* ---------- zone 03 — shift engine -------------------------------------- */
   const z3 = new THREE.Group(); z3.position.copy(ZONES[3].at); z3.scale.setScalar(1.42); world.add(z3);
@@ -375,14 +400,18 @@ html,body{height:100%;overflow:hidden;background:var(--base);color:var(--ink);fo
       z3.add(m); cells.push(m);
     }
   });
+  const bandLabels = [];
   bands.forEach((b, r) => {
-    const l = textMesh(b.n, { size: 26, weight: 700, color: '#' + b.c.toString(16).padStart(6, '0'), maxW: 300, scale: 0.0085 });
+    const l = textMesh(b.n, { size: 26, weight: 700, color: '#' + b.c.toString(16).padStart(6, '0'), maxW: 300, scale: 0.0085, pSize: 19 });
     l.position.set(-6.3, (1 - r) * (CELL.h + CELL.gy) + 0.3, 0.2);
-    z3.add(l);
+    l.userData.home = l.position.clone();
+    z3.add(l); bandLabels.push(l);
   });
   const z3title = textMesh('Zero-conflict swapping \u00b7 dual confirmation \u00b7 one team schedule',
     { size: 34, weight: 600, maxW: 1100, scale: 0.0095, align: 'center' });
   z3title.position.set(0, -2.35, 0.2); z3.add(z3title);
+  z3title.userData.home = z3title.position.clone();
+  z3.userData.homeScale = 1.42;
 
   /* ---------- zone 04 — live board ---------------------------------------- */
   const z4 = new THREE.Group(); z4.position.copy(ZONES[4].at); world.add(z4);
@@ -393,17 +422,22 @@ html,body{height:100%;overflow:hidden;background:var(--base);color:var(--ink);fo
     ['Office vs WFH', '9 / 3', '#a7f3d0'],
     ['Next handover', 'Night leader \u00b7 00:00', '#c4b5fd'],
   ];
+  const rowPlanes = [], rowLabs = [], rowVals = [];
   boardRows.forEach((r, i) => {
     const p = new THREE.Mesh(new THREE.BoxGeometry(9.4, 0.92, 0.10), glass(0x0f766e, 0.22, 0.45));
     p.position.set(0, 2.2 - i * 1.12, -i * 0.55);
-    z4.add(p);
-    const a = textMesh(r[0], { size: 30, weight: 600, maxW: 500, scale: 0.0072 });
-    a.position.set(-4.1, 2.2 - i * 1.12, -i * 0.55 + 0.08); z4.add(a);
-    const b = textMesh(r[1], { size: 30, weight: 700, color: r[2], maxW: 500, scale: 0.0072 });
-    b.position.set(3.0, 2.2 - i * 1.12, -i * 0.55 + 0.08); z4.add(b);
+    p.userData.home = p.position.clone();
+    z4.add(p); rowPlanes.push(p);
+    const a = textMesh(r[0], { size: 30, weight: 600, maxW: 500, scale: 0.0072, pMaxW: 260 });
+    a.position.set(-4.1, 2.2 - i * 1.12, -i * 0.55 + 0.08);
+    a.userData.home = a.position.clone(); z4.add(a); rowLabs.push(a);
+    const b = textMesh(r[1], { size: 30, weight: 700, color: r[2], maxW: 500, scale: 0.0072, pMaxW: 260 });
+    b.position.set(3.0, 2.2 - i * 1.12, -i * 0.55 + 0.08);
+    b.userData.home = b.position.clone(); z4.add(b); rowVals.push(b);
   });
   const z4title = textMesh('The floor, as it actually is, right now', { size: 40, weight: 700, maxW: 900, scale: 0.0095, align: 'center' });
   z4title.position.set(0, 4.4, 0); z4.add(z4title);
+  z4title.userData.home = z4title.position.clone();
 
   /* ---------- zone 05 — governance ---------------------------------------- */
   const z5 = new THREE.Group(); z5.position.copy(ZONES[5].at); world.add(z5);
@@ -412,6 +446,7 @@ html,body{height:100%;overflow:hidden;background:var(--base);color:var(--ink);fo
     ['Ergonomic break timer', 'Agent focus and adherence'],
     ['Encrypted backup V2', 'Audit readiness and continuity'],
   ];
+  const pillars = [];
   PILLARS.forEach((p, i) => {
     const a = (i / 3) * Math.PI * 2;
     const g = new THREE.Group();
@@ -420,9 +455,12 @@ html,body{height:100%;overflow:hidden;background:var(--base);color:var(--ink);fo
     g.add(col);
     const t = textMesh(p[0], { size: 34, weight: 700, maxW: 380, scale: 0.0078, align: 'center' });
     t.position.set(0, 3.9, 0); g.add(t);
-    const s = textMesh(p[1], { size: 24, weight: 400, color: '#9fb8b1', maxW: 380, scale: 0.0078, align: 'center' });
-    s.position.set(0, -3.7, 0); g.add(s);
+    const sb = textMesh(p[1], { size: 24, weight: 400, color: '#9fb8b1', maxW: 380, scale: 0.0078, align: 'center' });
+    sb.position.set(0, -3.7, 0); g.add(sb);
     z5.add(g);
+    [g, col, t, sb].forEach(o => { o.userData.home = o.position.clone(); });
+    g.userData.homeScale = g.scale.clone(); col.userData.homeScale = col.scale.clone();
+    pillars.push({ g, col, t, s: sb });
   });
 
   /* ---------- zone 06 — the close ----------------------------------------- */
@@ -432,19 +470,24 @@ html,body{height:100%;overflow:hidden;background:var(--base);color:var(--ink);fo
     ['Coverage protected', 'No uncovered band, no surprise overtime'],
     ['Data hygiene', 'One log, one owner, one record'],
   ];
+  const kpiCards = [], kpiT = [], kpiS = [];
   kpis.forEach((k, i) => {
     const x = (i - 1) * 7.4;
     const card = new THREE.Mesh(new THREE.BoxGeometry(6.4, 2.6, 0.12), glass(C.emerald, 0.24, 0.5));
     card.position.set(x, 2.4, 0); z6.add(card);
+    card.userData.home = card.position.clone(); kpiCards.push(card);
     const t = textMesh(k[0], { size: 34, weight: 700, color: '#a7f3d0', maxW: 520, scale: 0.0078, align: 'center' });
     t.position.set(x, 2.9, 0.1); z6.add(t);
+    t.userData.home = t.position.clone(); kpiT.push(t);
     const s = textMesh(k[1], { size: 24, weight: 400, color: '#9fb8b1', maxW: 520, scale: 0.0078, align: 'center' });
     s.position.set(x, 2.0, 0.1); z6.add(s);
+    s.userData.home = s.position.clone(); kpiS.push(s);
   });
-  const cta = textMesh('Approve a 30-Day Zero-Risk Pilot', { size: 60, weight: 800, maxW: 1100, scale: 0.012, align: 'center', glow: '#0f766e' });
+  const cta = textMesh('Approve a 30-Day Zero-Risk Pilot', { size: 60, weight: 800, maxW: 1100, scale: 0.012, align: 'center', glow: '#0f766e', pSize: 46, pMaxW: 470 });
   cta.position.set(0, -0.9, 0.2); z6.add(cta);
   const cta2 = textMesh('SYSTO 2.0 Roadmap', { size: 34, weight: 600, color: '#7fe0b4', maxW: 800, scale: 0.010, align: 'center' });
   cta2.position.set(0, -2.3, 0.2); z6.add(cta2);
+  [cta, cta2].forEach(o => { o.userData.home = o.position.clone(); });
 
   /* only the current zone and its neighbour are drawn: no depth bleed */
   const GROUPS = [z0, z1, z2, z3, z4, z5, z6];
@@ -465,6 +508,102 @@ html,body{height:100%;overflow:hidden;background:var(--base);color:var(--ink);fo
   constel.position.set(0, 4.8, ZONES[6].at.z - 12);
   world.add(constel);
 
+  /* ---------- portrait composition ---------------------------------------- */
+  /* A phone is 390px wide against 844 tall: the horizontal field of view is a
+     third of a laptop's, so nothing fits unless each zone is recomposed.
+     Same objects, different layout, re-wrapped type. Desktop is untouched. */
+  const CAM_P = [
+    { cam: new THREE.Vector3(0, 0.6, 17.6), look: new THREE.Vector3(0, 0.0, 0) },
+    { cam: new THREE.Vector3(0, 0.5, -14.4), look: new THREE.Vector3(0, -0.2, -34) },
+    { cam: new THREE.Vector3(0, 0.6, -49.5), look: new THREE.Vector3(0, -0.5, -68) },
+    { cam: new THREE.Vector3(0, 0.9, -87), look: new THREE.Vector3(0, -0.7, -103) },
+    { cam: new THREE.Vector3(0, 1.2, -122), look: new THREE.Vector3(0, -0.4, -138) },
+    { cam: new THREE.Vector3(0, 0.9, -156), look: new THREE.Vector3(0, -0.2, -172) },
+    { cam: new THREE.Vector3(0, 2.6, -188), look: new THREE.Vector3(0, 0.1, -206) },
+  ];
+  let portrait = innerWidth / innerHeight < 0.95;
+  spineMesh.visible = !portrait;
+  const home = (o) => o.position.copy(o.userData.home);
+
+  function layout() {
+    TEXTS.forEach(e => {
+      const o = Object.assign({}, e.o);
+      if (portrait) {
+        o.maxW = Math.round(e.o.pMaxW ?? (e.o.maxW || 900) * 0.44);
+        if (e.o.pSize) o.size = e.o.pSize;
+      }
+      paintText(e.mesh, e.text, o);
+    });
+
+    /* 00 hook */
+    if (portrait) { hookTitle.position.set(0, 0.9, 0); kicker.position.set(0, 3.9, 0); hookCue.position.set(0, -1.9, 0.1); }
+    else { [hookTitle, kicker, hookCue].forEach(home); }
+
+    /* 01 shards: a 2 x 2 block instead of a wide scatter */
+    shardMeshes.forEach((g, i) => {
+      if (portrait) {
+        const col = i % 2 ? 1 : -1, row = i < 2 ? 1 : -1;
+        g.position.set(col * 1.72, row * 2.05, -Math.abs(row) * 0.6 - (i % 2) * 0.4);
+        g.userData.base.copy(g.position);
+        g.scale.setScalar(0.90);
+      } else {
+        g.position.copy(g.userData.home); g.userData.base.copy(g.userData.home); g.scale.setScalar(1);
+      }
+    });
+
+    /* 02 bridge */
+    if (portrait) { mono.scale.setScalar(0.80); bridgeLbl.position.set(0, -2.5, 0.3); bridgeBy.position.set(0, -4.75, 0.3); }
+    else { mono.scale.setScalar(1); [bridgeLbl, bridgeBy].forEach(home); }
+
+    /* 03 shift grid: squeeze the columns, keep the type its own size */
+    cells.forEach((m) => {
+      const u = m.userData;
+      if (portrait) { u.sx = 0.30; m.position.x = (u.cI - 3) * 0.53; u.base.x = m.position.x; }
+      else { u.sx = 1; m.position.x = (u.cI - 3) * (CELL.w + CELL.gx); u.base.x = m.position.x; }
+    });
+    bandLabels.forEach((l, r) => {
+      if (portrait) l.position.set(-2.28, (1 - r) * (CELL.h + CELL.gy) + 0.3, 0.2);
+      else home(l);
+    });
+    if (portrait) { z3.scale.setScalar(1); z3title.position.set(0, -2.45, 0.2); }
+    else { z3.scale.setScalar(1.42); home(z3title); }
+
+    /* 04 live board: narrower rows, value column pulled in */
+    rowPlanes.forEach((p, i) => {
+      if (portrait) { p.scale.x = 0.58; p.position.y = 2.3 - i * 1.15; p.position.z = -i * 0.45; }
+      else { p.scale.x = 1; home(p); }
+    });
+    rowLabs.forEach((t, i) => { if (portrait) { t.position.set(-1.75, 2.3 - i * 1.15, -i * 0.45 + 0.08); } else home(t); });
+    rowVals.forEach((t, i) => { if (portrait) { t.position.set(1.05, 2.3 - i * 1.15, -i * 0.45 + 0.08); } else home(t); });
+    if (portrait) z4title.position.set(0, 4.5, 0); else home(z4title);
+
+    /* 05 governance: three rows, stub + copy, instead of a ring of pillars */
+    pillars.forEach((p, i) => {
+      if (portrait) {
+        p.g.position.set(0, 2.0 - i * 2.0, 0);
+        p.g.scale.setScalar(1);
+        p.col.scale.set(0.5, 0.26, 0.5);
+        p.col.position.set(-1.85, 0.1, 0);
+        p.t.position.set(0.65, 0.28, 0);
+        p.s.position.set(0.65, -0.45, 0);
+      } else {
+        home(p.g); p.g.scale.copy(p.g.userData.homeScale);
+        home(p.col); p.col.scale.copy(p.col.userData.homeScale);
+        home(p.t); home(p.s);
+      }
+    });
+
+    /* 06 close: cards stacked, CTA underneath */
+    kpiCards.forEach((c, i) => {
+      if (portrait) { c.scale.set(0.80, 0.80, 1); c.position.set(0, 3.7 - i * 2.35, 0); }
+      else { c.scale.set(1, 1, 1); home(c); }
+    });
+    kpiT.forEach((t, i) => { if (portrait) t.position.set(0, 4.05 - i * 2.35, 0.1); else home(t); });
+    kpiS.forEach((t, i) => { if (portrait) t.position.set(0, 3.3 - i * 2.35, 0.1); else home(t); });
+    if (portrait) { cta.position.set(0, -3.3, 0.2); cta2.position.set(0, -5.1, 0.2); }
+    else { home(cta); home(cta2); }
+  }
+
   /* ---------- camera rig --------------------------------------------------- */
   let zone = 0, zoneF = 0, camPos = ZONES[0].cam.clone(), camLook = ZONES[0].look.clone();
   const clock = new THREE.Clock();
@@ -472,6 +611,7 @@ html,body{height:100%;overflow:hidden;background:var(--base);color:var(--ink);fo
 
   function targetPose() {
     const i = Math.round(zoneF);
+    if (portrait) { const q = CAM_P[i]; return { p: q.cam.clone(), l: q.look.clone() }; }
     const z = ZONES[i];
     const p = z.cam.clone(), l = z.look.clone();
     if (i === 4) {                                  /* orbit the live board */
@@ -504,7 +644,7 @@ html,body{height:100%;overflow:hidden;background:var(--base);color:var(--ink);fo
 
     GROUPS.forEach((g, i) => { g.visible = Math.abs(zoneF - i) < 0.55; });
     const near6 = THREE.MathUtils.clamp(1 - Math.abs(zoneF - 6) / 1.2, 0, 1);
-    constel.visible = near6 > 0.01;
+    constel.visible = !portrait && near6 > 0.01;
     constel.rotation.y = t * 0.08;
     nodeMat.color.setRGB(0.37 * (0.6 + near6 * 0.4), 0.92 * (0.6 + near6 * 0.4), 0.83 * (0.6 + near6 * 0.4));
     glassUniforms.forEach(u => { u.uTime.value = t; });
@@ -528,10 +668,11 @@ html,body{height:100%;overflow:hidden;background:var(--base);color:var(--ink);fo
       const near = THREE.MathUtils.clamp(1 - Math.abs(zoneF - 3) / 1.0, 0, 1);
       m.position.z = u.base.z + near * Math.sin(t * 1.1 + u.ph) * 0.18;
       const swap = (Math.floor(t * 0.55) % 13 === u.r * 3 + (u.cI % 4));
-      m.scale.setScalar(1 + (swap ? 0.06 : 0) * near);
+      const sx = u.sx ?? 1;
+      m.scale.set(sx * (1 + (swap ? 0.06 : 0) * near), 1 + (swap ? 0.06 : 0) * near, 1);
     });
     z4.rotation.y = Math.sin(t * 0.2) * 0.06;
-    z5.rotation.y = t * 0.06;
+    z5.rotation.y = portrait ? 0 : t * 0.06;
 
     hookCue.material.opacity = zone === 0 ? THREE.MathUtils.clamp((t - 3.0) / 0.8, 0, 1) : Math.max(0, hookCue.material.opacity - dt * 2);
 
@@ -598,7 +739,11 @@ html,body{height:100%;overflow:hidden;background:var(--base);color:var(--ink);fo
     camera.aspect = innerWidth / innerHeight;
     camera.updateProjectionMatrix();
     renderer.setSize(innerWidth, innerHeight, false);
+    const now = innerWidth / innerHeight < 0.95;
+    if (now !== portrait) { portrait = now; spineMesh.visible = !portrait; layout(); document.body.classList.toggle('portrait', portrait); }
   });
+  layout();
+  document.body.classList.toggle('portrait', portrait);
 
   const hint = document.getElementById('hint');
   const killHint = () => { if (hint) hint.classList.add('gone'); removeEventListener('keydown', killHint); removeEventListener('wheel', killHint); removeEventListener('touchstart', killHint); };
