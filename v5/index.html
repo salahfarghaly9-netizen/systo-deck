@@ -72,6 +72,10 @@ body{
   display:grid; grid-template-rows:1fr;
   margin-bottom:0;
 }
+.screen::before{ /* the app viewport fades at its edge, the way a real one does */
+  content:""; position:absolute; left:0; right:0; bottom:0; height:11%; z-index:2; pointer-events:none;
+  background:linear-gradient(180deg, rgba(4,9,14,0), rgba(4,9,14,.92));
+}
 .screen::after{ /* glass sheen */
   content:""; position:absolute; inset:0; pointer-events:none;
   background:linear-gradient(115deg, rgba(255,255,255,.045) 0%, transparent 32%);
@@ -125,11 +129,12 @@ body{
   border:1px solid var(--line2); color:var(--mint); white-space:nowrap;
 }
 .pill.warn{border-color:rgba(201,242,76,.4); color:var(--lime)}
-.body{flex:1; min-height:0; padding:clamp(8px,1.8vh,20px) clamp(10px,1.6vw,22px); overflow:hidden}
+.body{flex:1; min-height:0; padding:clamp(8px,1.8vh,20px) clamp(10px,1.6vw,22px); overflow:hidden;
+  display:flex; flex-direction:column; gap:clamp(6px,.9vh,10px)}
 
 /* --- generic blocks ------------------------------------------------------ */
-.row2{display:grid; grid-template-columns:1fr 1fr; gap:clamp(6px,1vw,14px)}
-.row3{display:grid; grid-template-columns:repeat(3,1fr); gap:clamp(6px,1vw,14px)}
+.row2{display:grid; grid-template-columns:1fr 1fr; gap:clamp(6px,1vw,14px); min-height:0}
+.row3{display:grid; grid-template-columns:repeat(3,1fr); gap:clamp(6px,1vw,14px); min-height:0}
 .row4{display:grid; grid-template-columns:repeat(4,1fr); gap:clamp(5px,.8vw,12px)}
 
 .card{
@@ -302,7 +307,8 @@ body{
 @media (max-width: 760px){
   .st{padding:74px 8px 26px; gap:6px}
   .screen{margin-bottom:0; border-radius:10px}
-  .app{grid-template-columns:1fr; grid-template-rows:auto 1fr}
+  .app{grid-template-columns:1fr; grid-template-rows:auto 1fr; zoom:.78}
+  .body{gap:4px}
   .rail{display:none}
   .top h1{font-size:11px}
   .body{padding:8px}
@@ -394,11 +400,6 @@ body{
   <div class="row4" style="height:100%; align-content:start">
     <div class="card in" style="--i:2"><div class="k">Swaps arranged a week</div><div class="v mono dim">—</div><div class="n">awaiting the team's own numbers</div></div><div class="card in" style="--i:5"><div class="k">Minutes each takes</div><div class="v mono dim">—</div><div class="n">awaiting the team's own numbers</div></div><div class="card in" style="--i:8"><div class="k">Shifts that start short</div><div class="v mono dim">—</div><div class="n">awaiting the team's own numbers</div></div><div class="card in" style="--i:11"><div class="k">Leader hours returned</div><div class="v mono dim">—</div><div class="n">awaiting the team's own numbers</div></div>
   </div>
-  <div class="card in" style="--i:16;margin-top:8px">
-    <div class="k">why the slot is empty</div>
-    <div class="n" style="font-size:clamp(7px,.8vw,11.5px);color:#a9bdb7;margin-top:.4em">
-      These are the four numbers the argument needs, and none of them are invented here. They come from the team's own week once Systo has run it.
-    </div>
   </div></div>
           </div>
         </div>
@@ -439,7 +440,7 @@ body{
       <div class="sweep" style="height:100%;width:100%;transform-origin:left;background:var(--mint)"></div>
     </div>
   </div>
-  <div style="height:calc(100% - 84px)">
+  <div style="flex:1;min-height:0">
   <div class="week"><div class="day"><div class="h">Sun</div><div class="sh am in" style="--i:6">08–16</div><div class="sh pm in" style="--i:7">16–00</div><div class="sh nt in" style="--i:8">00–08</div></div><div class="day"><div class="h">Mon</div><div class="sh am in" style="--i:9">08–16</div><div class="sh pm in" style="--i:10">16–00</div></div><div class="day"><div class="h">Tue</div><div class="sh am in" style="--i:11">08–16</div><div class="sh nt in" style="--i:12">00–08</div></div><div class="day"><div class="h">Wed</div><div class="sh pm in" style="--i:13">16–00</div><div class="sh nt in" style="--i:14">00–08</div></div><div class="day"><div class="h">Thu</div><div class="sh am in" style="--i:15">08–16</div><div class="sh pm in" style="--i:16">16–00</div></div><div class="day"><div class="h">Fri</div><div class="sh am in" style="--i:17">08–16</div><div class="sh nt in" style="--i:18">00–08</div></div><div class="day"><div class="h">Sat</div><div class="sh pm in" style="--i:19">16–00</div><div class="sh nt in" style="--i:20">00–08</div></div></div>
   </div></div>
           </div>
@@ -522,10 +523,10 @@ body{
     <div class="card in" style="--i:6"><div class="k">week hours</div><div class="v mono"><span data-count="38">0</span>.5<span class="dim" style="font-size:.5em"> / 43</span></div><div class="n">overtime past 43</div></div>
     <div class="card in" style="--i:8"><div class="k">on now</div><div class="v mono"><span data-count="12">0</span><span class="dim" style="font-size:.55em"> / 14</span></div><div class="n">expected on the roster</div></div>
   </div>
-  <div class="row2" style="height:calc(100% - 92px)">
+  <div class="row2" style="flex:1;min-height:0">
     <div class="card in" style="--i:11">
       <div class="k">the week so far</div>
-      <div class="ringwrap" style="height:calc(100% - 16px)">
+      <div class="ringwrap" style="flex:1;min-height:0">
         <svg viewBox="0 0 120 120">
           <circle cx="60" cy="60" r="50" fill="none" stroke="rgba(53,230,166,.14)" stroke-width="7"/>
           <circle class="dash" cx="60" cy="60" r="50" fill="none" stroke="#35e6a6" stroke-width="7"
@@ -571,7 +572,7 @@ body{
               <div class="pill">one colour per shift</div>
             </div>
             <div class="body">
-  <div style="height:calc(100% - 44px)">
+  <div style="flex:1;min-height:0">
   <div class="week"><div class="day"><div class="h">Sun</div><div class="sh am in" style="--i:2">08–16</div><div class="sh nt in" style="--i:3">00–08</div></div><div class="day"><div class="h">Mon</div><div class="sh am in" style="--i:4">08–16</div><div class="sh pm in" style="--i:5">16–00</div></div><div class="day"><div class="h">Tue</div><div class="sh pm in" style="--i:6">16–00</div><div class="sh gap in" style="--i:7">short</div></div><div class="day"><div class="h">Wed</div><div class="sh am in" style="--i:8">08–16</div></div><div class="day"><div class="h">Thu</div><div class="sh nt in" style="--i:9">00–08</div><div class="sh pm in" style="--i:10">16–00</div></div><div class="day"><div class="h">Fri</div><div class="sh am in" style="--i:11">08–16</div></div><div class="day"><div class="h">Sat</div><div class="sh pm in" style="--i:12">16–00</div><div class="sh nt in" style="--i:13">00–08</div></div></div>
   </div>
   <div style="display:flex;gap:8px;align-items:center;margin-top:8px">
@@ -613,7 +614,7 @@ body{
       <div class="v mono"><span data-count="86">0</span>%</div>
       <div class="n">two late · nobody marked no-show</div></div>
   </div>
-  <div class="row3" style="height:calc(100% - 96px)">
+  <div class="row3" style="flex:1;min-height:0">
     <div class="card in" style="--i:6">
         <div class="k">Now</div>
         <div class="list" style="margin-top:6px">
@@ -655,7 +656,7 @@ body{
               <div class="pill">handover 15:50</div>
             </div>
             <div class="body">
-  <div class="tl" style="height:calc(100% - 60px)">
+  <div class="tl" style="flex:1;min-height:0">
     <div class="band in" style="--i:2"><div class="bh">AM · 08:00–16:00</div><div class="bl">Leader · Salah</div>
       <div class="bn">Queue clean at 09:10. One late, marked 08:22.</div>
       <div class="li ok in" style="--i:8;margin-top:auto"><span class="t">handover written</span><span class="s">15:50</span></div></div>
@@ -786,7 +787,7 @@ body{
               <div class="pill">four hours, not a whole day</div>
             </div>
             <div class="body">
-  <div class="pair" style="height:calc(100% - 54px)">
+  <div class="pair" style="flex:1;min-height:0">
     <div class="slot slideL">
       <div class="who">you give</div>
       <div class="t">16:00</div>
@@ -803,11 +804,6 @@ body{
     <div class="pill pop" style="--i:2">difference · 0h</div>
     <div class="li in" style="--i:10;flex:1"><span class="t">Alternative times · 14:00, 18:00 Thursday</span><span class="s">2 more slots</span></div>
   </div>
-  <div style="display:flex;gap:8px;margin-top:8px">
-    <div class="pill in" style="--i:13">1 · offer</div>
-    <div class="pill in" style="--i:15">2 · accept</div>
-    <div class="pill in" style="--i:17">3 · manager approves</div>
-    <div class="li in" style="--i:19;flex:1"><span class="t">The week updates itself the moment it is approved</span><span class="s">live</span></div>
   </div></div>
           </div>
         </div>
@@ -941,7 +937,7 @@ body{
     </div>
     <div class="card in" style="--i:4">
       <div class="k">break timer · twelve moves, drawn for a desk</div>
-      <div class="ringwrap" style="height:calc(100% - 16px)">
+      <div class="ringwrap" style="flex:1;min-height:0">
         <svg viewBox="0 0 120 120">
           <circle cx="60" cy="60" r="50" fill="none" stroke="rgba(53,230,166,.14)" stroke-width="7"/>
           <circle class="dash" cx="60" cy="60" r="50" fill="none" stroke="#c9f24c" stroke-width="7"
@@ -982,7 +978,7 @@ body{
   <div class="row4" style="margin-bottom:8px">
     <div class="card in" style="--i:2"><div class="k">Swaps made in the system</div><div class="v mono dim">—</div><div class="n">awaiting figures</div></div><div class="card in" style="--i:5"><div class="k">Gaps covered before the shift</div><div class="v mono dim">—</div><div class="n">awaiting figures</div></div><div class="card in" style="--i:8"><div class="k">Time from gap to cover</div><div class="v mono dim">—</div><div class="n">awaiting figures</div></div><div class="card in" style="--i:11"><div class="k">Leader hours returned</div><div class="v mono dim">—</div><div class="n">awaiting figures</div></div>
   </div>
-  <div class="row2" style="height:calc(100% - 100px)">
+  <div class="row2" style="flex:1;min-height:0">
     <div class="card in" style="--i:12;display:flex;flex-direction:column">
       <div class="k">staffing against output · shape only, no numbers yet</div>
       <div class="bars" style="margin-top:8px;flex:1">
