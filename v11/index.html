@@ -60,7 +60,9 @@ body.flat {
 .top > * { pointer-events: auto; }
 .brand { display: flex; align-items: center; gap: 10px; font-weight: 700; letter-spacing: 0.14em; font-size: 12px; text-transform: uppercase; }
 .brand img { width: 30px; height: 30px; border-radius: 8px; object-fit: cover; }
-.brand span { color: var(--mint); }
+.brand b { color: var(--mint); font-weight: 700; letter-spacing: 0.16em; }
+.brand svg { display: block; flex: 0 0 auto; filter: drop-shadow(0 0 6px rgba(127,224,180,0.35)); }
+.brand .by { color: var(--muted); font-weight: 500; font-size: 11px; letter-spacing: 0.04em; text-transform: none; margin-left: 2px; }
 .now { display: flex; align-items: center; gap: 10px; font-size: 12px; color: var(--muted); letter-spacing: 0.08em; }
 .now b { color: var(--ink); font-weight: 600; letter-spacing: 0.02em; font-size: 13px; }
 .now i { font-style: normal; color: var(--gold); font-variant-numeric: tabular-nums; }
@@ -120,7 +122,11 @@ main { position: relative; z-index: 10; }
   align-items: center;
   padding: 0 6vw;
 }
-.hero .inner { max-width: 720px; }
+.hero .inner { max-width: 720px; position: relative; }
+.hero .inner::before {
+  content: ""; position: absolute; inset: -46px -70px -40px -80px; z-index: -1;
+  background: radial-gradient(62% 78% at 34% 50%, rgba(2,12,10,0.90), rgba(2,12,10,0.55) 58%, rgba(2,12,10,0) 78%);
+}
 .hero .eyebrow { font-size: 12px; letter-spacing: 0.22em; text-transform: uppercase; color: var(--mint); margin-bottom: 18px; }
 .hero h1 {
   font-size: clamp(34px, 5.4vw, 74px);
@@ -150,7 +156,7 @@ main { position: relative; z-index: 10; }
   padding: 26px 28px 24px;
   backdrop-filter: blur(22px) saturate(1.05);
   box-shadow: 0 24px 70px rgba(0,0,0,0.45);
-  opacity: 0.55;
+  opacity: 0.86;
   transform: translateY(14px);
   transition: opacity 0.7s cubic-bezier(0.22,1,0.36,1), transform 0.7s cubic-bezier(0.22,1,0.36,1), border-color 0.5s;
 }
@@ -170,6 +176,12 @@ body.reduced .card { opacity: 1; transform: none; transition: none; }
 .card ul { margin: 0; padding: 0; list-style: none; display: grid; gap: 9px; }
 .card li { position: relative; padding-left: 18px; font-size: 14px; line-height: 1.5; color: #d9efe8; }
 .card li::before { content: ""; position: absolute; left: 2px; top: 8px; width: 6px; height: 6px; border-radius: 2px; background: var(--accent); opacity: 0.9; }
+.compare { display: grid; grid-template-columns: 1fr 1fr; gap: 9px 16px; margin-top: 10px; }
+.compare .h { font-size: 10px; letter-spacing: 0.16em; text-transform: uppercase; color: var(--muted); padding-bottom: 7px; border-bottom: 1px solid rgba(255,255,255,0.10); }
+.compare .b, .compare .w { font-size: 13px; line-height: 1.45; }
+.compare .b { color: #a9bdb7; }
+.compare .w { color: #eafff8; }
+.compare .w::before { content: "\2192  "; color: var(--accent); }
 .kpis { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 6px; }
 .kpi { border: 1px solid rgba(255,255,255,0.1); border-radius: 12px; padding: 10px 12px; background: rgba(255,255,255,0.03); }
 .kpi b { display: block; font-size: 12px; letter-spacing: 0.06em; text-transform: uppercase; color: var(--accent); margin-bottom: 4px; }
@@ -200,6 +212,9 @@ body.reduced .card { opacity: 1; transform: none; transition: none; }
   .now { display: none; }
   .hero { padding: 0 20px; }
   .motion { left: auto; right: 12px; bottom: 12px; padding: 8px 12px; font-size: 11px; }
+  .compare { gap: 8px 12px; }
+  .compare .b, .compare .w { font-size: 11.5px; line-height: 1.4; }
+  .compare .h { font-size: 9px; letter-spacing: 0.12em; }
   .stage { padding-bottom: 74px; }
 }
 @media (prefers-reduced-motion: reduce) {
@@ -215,7 +230,14 @@ body.reduced .card { opacity: 1; transform: none; transition: none; }
 <div class="progress" id="bar"><b></b></div>
 
 <header class="top">
-  <div class="brand"><span>SYSTO</span> · KEEP THE BEAT</div>
+  <div class="brand">
+    <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" focusable="false">
+      <rect x="1.1" y="1.1" width="21.8" height="21.8" rx="7" fill="#0b2a22" stroke="#1f6f5c" stroke-width="1.1"/>
+      <path d="M4.6 12.4h3.1l1.8-4.2 2.6 8.1 1.9-3.9h4.4" fill="none" stroke="#7FE0B4" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>
+      <circle cx="18.4" cy="12.4" r="1.15" fill="#7FE0B4"/>
+    </svg>
+    <b>SYSTO</b><span class="by">by Salah Farghaly</span>
+  </div>
   <div class="now"><i id="num">01</i><b id="name">The Hook</b></div>
 </header>
 
@@ -707,56 +729,60 @@ body.reduced .card { opacity: 1; transform: none; transition: none; }
 (function () {
   const CHAPTERS = [
     { n: '01', planet: 'The Hook', accent: '#5eead4', side: 'left',
-      title: 'Right now, without opening Excel: who is on duty, who is on break, who is working from home, and who owns tonight\u2019s Night handover?',
-      sub: 'If it takes more than five seconds, you have a visibility gap.', bullets: [] },
+      title: 'Right now, without Excel or texting a leader: who is ON DUTY, ON BREAK, WFH, and owns TONIGHT\u2019s Night handover?',
+      sub: 'Over five seconds means a visibility gap.', bullets: [] },
     { n: '02', planet: 'The Friction Belt', accent: '#f59e0b', side: 'right',
       title: 'Four places the day leaks.',
       sub: 'Every one of them is a thread, a spreadsheet, or a memory.',
       bullets: ['Swaps negotiated in WhatsApp and email', 'Handovers nobody owns', 'Incident logs that live in someone\u2019s head', 'Hours team leaders spend rebuilding the picture by hand'] },
     { n: '03', planet: 'SYSTO Core', accent: '#7fe0b4', side: 'left',
       title: 'One real-time source of truth.',
-      sub: 'The shards are one system, not another tool on the stack. Keep the beat: the heartbeat of operations.',
+      sub: 'The modules are one system, not another tool on the stack. Keep the beat: the heartbeat of operations.',
       bullets: [] },
     { n: '04', planet: 'My Week & Team Schedule', accent: '#38bdf8', side: 'left',
       title: 'Your shifts, your hours, your team\u2019s week.',
       sub: 'My Week and Team Schedule, on desktop and on the phone.',
-      bullets: ['Personal shifts with AM / PM / Night bands', 'Office vs WFH marked per day', 'Overtime and swaps on the same week'],
+      bullets: ['Personal shifts with AM emerald, PM amber and Night purple bands', 'Office vs WFH marked per day', 'Overtime and swaps on the same week'],
       shots: [['desk-my-week.jpg', 'desk'], ['phone-my-week.jpg', 'phone']] },
     { n: '05', planet: 'Shift Swap Market', accent: '#a855f7', side: 'right',
       title: 'Swaps that clear without a WhatsApp thread.',
-      sub: 'The swap market, with dual confirmation.',
+      sub: 'Zero-conflict swaps with dual confirmation.',
       bullets: ['Requests post to a market with the rules attached', 'Both sides confirm before anything moves', 'The schedule updates the moment it completes'],
       shots: [['desk-swap.jpg', 'desk'], ['phone-swap.jpg', 'phone']] },
-    { n: '06', planet: 'Live Board Observatory', accent: '#2dd4bf', side: 'left',
+    { n: '06', planet: 'Live Board', accent: '#2dd4bf', side: 'left',
       title: 'The floor, as it actually is, right now.',
       sub: 'The live board, updating while you watch it.',
-      bullets: ['On duty, on break, overdue', 'Office vs WFH, person by person', 'The next Night shift leader, named'],
+      bullets: ['On Duty, On Break, Overdue', 'Office vs WFH, person by person', 'Next Night Shift Leader, named'],
       shots: [['desk-live-board.jpg', 'desk'], ['phone-live-board.jpg', 'phone']] },
-    { n: '07', planet: 'Incident Logging', accent: '#f59e0b', side: 'right',
+    { n: '07', planet: 'Role-Gated Incidents & Impact', accent: '#f59e0b', side: 'right',
       title: 'Leaders log it, so the log stays clean.',
-      sub: 'Role-gated incident logging with the cost attached.',
-      bullets: ['Only team leaders and managers can log', 'Duration and man-hours lost per incident', 'Estimated approvals and TAT impact'],
+      sub: 'Leaders only, with the man-hours and approvals lost attached.',
+      bullets: ['Team leaders and managers can log, nobody else', 'Man-hours lost per incident', 'Estimated approvals and TAT impact'],
       shots: [['desk-incident.jpg', 'panel'], ['desk-manager.jpg', 'desk']] },
-    { n: '08', planet: 'Task & Queue Handover', accent: '#fb7185', side: 'left',
+    { n: '08', planet: 'Task Handover & Leave Calendar', accent: '#fb7185', side: 'left',
       title: 'Nothing dropped between shifts.',
       sub: 'Queues keep their timer, and leave keeps its limits.',
-      bullets: ['Each queue keeps its assignment and clock', 'A handover note travels with it', 'Annual, sick and emergency leave with hold limits'],
+      bullets: ['Each queue keeps its assignment and clock', 'A handover note travels with it', 'Leave calendar with annual, sick and emergency hold limits'],
       shots: [['desk-task-queue.jpg', 'panel'], ['desk-team-schedule.jpg', 'desk']] },
     { n: '09', planet: 'Break Timer', accent: '#5eead4', side: 'right',
       title: 'Breaks that actually happen.',
-      sub: 'The timer, and something to do with the eight minutes.',
+      sub: 'The timer, and desk-ergonomic stretches for the eight minutes.',
       bullets: ['Countdown above the fold on the phone', 'Desk stretches: neck, shoulders, back, wrists, eyes', '20-20-20 eye care built in'],
       shots: [['phone-break-timer.jpg', 'phone'], ['desk-break-timer.jpg', 'desk']] },
-    { n: '10', planet: 'Resilience & Security', accent: '#9fb3c8', side: 'left',
-      title: 'The boring parts that keep it alive.',
-      sub: 'Backup, access control, and the reports management asks for.',
-      bullets: ['Automated encrypted backup, V2', 'Role-based access control across modules', 'Export reports without a spreadsheet rebuild'],
-      shots: [['desk-manager.jpg', 'desk'], ['phone-manager.jpg', 'phone']] },
+    { n: '10', planet: 'Before & With SYSTO', accent: '#9fb3c8', side: 'left',
+      title: 'The same day, before and with SYSTO.',
+      sub: 'What changes on the floor.',
+      compare: [
+        ['Swaps negotiated in WhatsApp and Excel', 'Dual-approved swaps'],
+        ['Handovers nobody owns', 'A live 360\u00b0 view of the floor'],
+        ['Incident logs that live in someone\u2019s head', 'Role-gated metrics'],
+        ['Manual tracking for management', 'Encrypted Backup V2, PWA offline access'],
+        ['Rebuilt by hand every week', 'Executive dashboards and exports']
+      ] },
     { n: '11', planet: 'The Horizon', accent: '#f5b942', side: 'right',
-      title: 'Approve a 30-Day Zero-Risk Pilot.',
-      sub: 'Unlock SYSTO 2.0: real-time analytics on top of the same source of truth.',
-      bullets: ['Time saved: team-leader hours back every week', 'Coverage protected: no uncovered band, no surprise overtime', 'Data integrity: one log, one owner, one record'],
-      kpis: [['Time saved', 'Team-leader hours back every week'], ['Coverage', 'No uncovered band, no overtime surprise'], ['One record', 'One log, one owner, one source'], ['Retention', 'People who are seen, and stay']] }
+      title: 'Approve a 30-day pilot \u2192 SYSTO 2.0 Roadmap.',
+      sub: 'SYSTO 2.0 puts real-time analytics on top of the same source of truth. One record, one owner, one source.',
+      bullets: ['30 days, no risk, on your own floor', 'Time saved: team-leader hours back every week', 'Coverage protected: no uncovered band, no surprise overtime'] }
   ];
 
   const A = window.__ASSETS || {};
@@ -779,6 +805,10 @@ body.reduced .card { opacity: 1; transform: none; transition: none; }
     if (c.sub) html += '<p class="sub">' + c.sub + '</p>';
     if (c.bullets && c.bullets.length) {
       html += '<ul>' + c.bullets.map(b => '<li>' + b + '</li>').join('') + '</ul>';
+    }
+    if (c.compare) {
+      html += '<div class="compare">' + '<div class="h">Before SYSTO</div><div class="h">With SYSTO</div>' +
+        c.compare.map(r => '<div class="b">' + r[0] + '</div><div class="w">' + r[1] + '</div>').join('') + '</div>';
     }
     if (c.kpis) {
       html += '<div class="kpis">' + c.kpis.map(k => '<div class="kpi"><b>' + k[0] + '</b><span>' + k[1] + '</span></div>').join('') + '</div>';
