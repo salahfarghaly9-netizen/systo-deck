@@ -255,7 +255,7 @@ body.reduced .card { opacity: 1; transform: none; transition: none; }
     <button class="rdot" data-i="10" aria-label="Chapter 11"></button>
 </nav>
 
-<button class="motion" id="motion" aria-pressed="false"><i></i> Stop the motion</button>
+<button class="motion" id="motion" aria-pressed="false"><i></i> <span>Stop the motion</span></button>
 
 <main id="stages">
   <section class="hero">
@@ -296,6 +296,9 @@ body.reduced .card { opacity: 1; transform: none; transition: none; }
     starsA, starsB, dust, nebula = [], planets = [], shards = [], curves = null, plan = null;
 
   const UP = new T.Vector3(0, 1, 0);
+  const QP = new URLSearchParams((location.hash || '').slice(1));
+  const PF = parseFloat(QP.get('pf') || '') || 1.0;
+  const FOVP = parseFloat(QP.get('fov') || '') || 62;
   const P = (deg, r, y) => new T.Vector3(Math.cos(deg * Math.PI / 180) * r, y, Math.sin(deg * Math.PI / 180) * r);
 
   const TH0 = 300;                 // camera azimuth (deg) at the top of the page
@@ -646,8 +649,12 @@ body.reduced .card { opacity: 1; transform: none; transition: none; }
       // the look point is the sun, nudged sideways so the world sits opposite the card
       const right = new T.Vector3().crossVectors(UP, new T.Vector3(-Math.cos(th), 0, -Math.sin(th))).normalize();
       const shift = SIDES[i] === 'left' ? 1 : -1;
-      const lookShift = (i === 0 || i === N_CH - 1) ? 26 : 12;
+      const asp = window.innerWidth / window.innerHeight;
+      const sideScale = Math.min(1, Math.max(0.28, asp / 1.6));
+      const lookShift = ((i === 0 || i === N_CH - 1) ? 26 : 12) * sideScale;
       const look = new T.Vector3(0, 4 + 3 * Math.sin(i * 0.9), 0).add(right.multiplyScalar(shift * lookShift));
+      // on a phone the card fills the lower half: lift the world above it
+      if (asp < 1.02) look.y -= 13;
       const planetTint = (i >= 3 && i <= 9) ? new T.Color(SPEC[i - 3].color).multiplyScalar(0.11) : null;
       const tint = planetTint || new T.Color(i === 0 || i === N_CH - 1 ? 0x04120f : 0x120b05);
       way.push({ pos, look, tint });
@@ -910,7 +917,7 @@ body.reduced .card { opacity: 1; transform: none; transition: none; }
   function setReduced(v) {
     REDUCED = v;
     doc.body.classList.toggle('reduced', v);
-    if (reduceToggle) reduceToggle.setAttribute('aria-pressed', v ? 'true' : 'false');
+    if (reduceToggle) { reduceToggle.setAttribute('aria-pressed', v ? 'true' : 'false'); const lbl = reduceToggle.querySelector('span'); if (lbl) lbl.textContent = v ? 'Start the motion' : 'Stop the motion'; }
     if (v) { current = progress(); applyProgress(current); if (three3d) window.SYSTO.render(0); }
     else { last = performance.now(); loop(); }
   }
